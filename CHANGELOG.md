@@ -2,6 +2,14 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.10.0, 20 December 2026
+
+Additive. The portal's keywords page (owner, client CD-126; D-094, D-095, REQ-027).
+
+- New topic `portal.keyword_actions.v1` from the client service, kept for good, keyed by the action ID, with `KeywordAction` in `proto/securebrand/portal/v1/keyword_actions.proto`: add (a pinned new term), pin, unpin, block, unblock and remove (end now; may be found again). sb-analysis consumes it and refuses actions on the owner's own list. Block and unblock in every group (empty group) are for our admin and team only; sb-analysis accepts organisation users only once keyword groups are linked to client entities.
+- New compacted topic `analysis.keyword_overrides.v1`, keyed by the override ID (`kwo:<n>`), with `KeywordOverride`: each pin or block with its note, the action that set it, and `lifted_at` once lifted, so the portal lists live blocks and can undo them.
+- Conformance: `conformance.KeywordAction` and `KeywordOverride`, with samples; `FaceAction` and `KeywordAction` share the actor checks.
+
 ## v1.9.0, 20 December 2026
 
 Additions only; every v1.8.0 record is still valid. Faces (owner D-095 and D-097, REQ-028), in the shape agreed with the analysis session (face plan, section 6), with the master's rule for links made by client entities (20 Dec).

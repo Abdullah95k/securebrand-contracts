@@ -418,3 +418,37 @@ message DiscoveryEvidence {
   // Today's count over its 7-day average (rising terms); 0 when unknown.
   float trend = 4;
 }
+
+// KeywordOverride: a pin or a block on a discovered term, set by a person
+// (topic analysis.keyword_overrides.v1, compacted, key: the override ID).
+// A lifted override goes out once more with lifted_at set and stays on the
+// topic, so the portal can list live pins and blocks and show their history.
+// Since v1.10.0.
+message KeywordOverride {
+  string event_id = 1;
+  // "kwo:<n>".
+  string override_id = 2;
+  KeywordOverrideKind kind = 3;
+  // The keyword group; empty for a block on every group.
+  string group = 4;
+  string language = 5;
+  string spelling = 6;
+  // contracts.KeywordID(group, language, spelling); empty when group is.
+  string keyword_id = 7;
+  // The reason given.
+  string note = 8;
+  google.protobuf.Timestamp created_at = 9;
+  // The portal.keyword_actions.v1 action that set it; empty from the CLI.
+  string set_by_action_id = 10;
+  google.protobuf.Timestamp lifted_at = 11;
+  string lifted_by_action_id = 12;
+  Provenance provenance = 13;
+  // Grows by one with each change; keep the highest.
+  uint32 version = 14;
+}
+
+enum KeywordOverrideKind {
+  KEYWORD_OVERRIDE_KIND_UNSPECIFIED = 0;
+  KEYWORD_OVERRIDE_KIND_PIN = 1;
+  KEYWORD_OVERRIDE_KIND_BLOCK = 2;
+}
