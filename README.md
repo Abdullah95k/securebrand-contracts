@@ -28,7 +28,7 @@ It was built from every collector's field inventory and contract notes (fbs, igs
 | `proto/securebrand/coverage/v1/` | JobCoverage: what each job did and didn't get, and why |
 | `proto/securebrand/registry/v1/` | AccountRequest: one way to ask any collector to add, change or pause an account |
 | `proto/securebrand/analysis/v1/` | What analysis produces: ItemAnalysis, MediaAnalysis, AuthorFlag, TopicUpdate, KeywordVariants, CandidateScore |
-| `proto/securebrand/lifecycle/v1/` | Erasure: **dormant**, published only on the owner's written order |
+| `proto/securebrand/lifecycle/v1/` | Erasure (since v1.8.0, D-098): a person's personal data goes, their posts and comments stay under a replacement ID |
 | `registry/` | Platform codes, topics and documented `extras` keys |
 | `gen/go/` | Go code generated from `proto/` (`buf generate`) |
 | `conformance/` | The conformance checks every collector runs in CI, and their tests |

@@ -1,30 +1,64 @@
 syntax = "proto3";
 
-// securebrand.lifecycle.v1: kept DORMANT. The owner keeps all data (R6,
-// D-003). This message exists so the erasure paths already built into some
-// services have one agreed shape; it is published only on the owner's
-// written order, and no new deletion workflow is built on it.
+// securebrand.lifecycle.v1: a person's request to have their personal data
+// deleted. Active since v1.8.0 (owner D-098, 20 Dec 2026: "Yes but not
+// delete the posts and their data just delete the personal information").
+// Until v1.7.2 this topic was dormant (D-003, R6).
 package securebrand.lifecycle.v1;
 
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1;lifecyclev1";
 
-// Erasure (topic lifecycle.erasure.v1, key: the subject).
+// Erasure (topic lifecycle.erasure.v1, compacted, key: the subject). Sent by
+// the client service once our admin or team accepts a person's request.
+// Records are kept for good: after a restore from a backup, every service
+// applies them again, so restored copies lose the same data.
+//
+// ERASURE_SCOPE_PERSONAL_DATA, the only scope:
+//   - Deleted: what describes the person. Their account's profile (display
+//     name, handle, bio, contact details such as phone, e-mail and website,
+//     location, birthday and any other profile field), their profile
+//     pictures and banners (the files and their analysis), their faces
+//     (crops, vectors, face rows, and links to face groups and people), the
+//     person record, and labels or notes about them. Nothing new of this
+//     kind is stored for them later.
+//   - Kept: posts, comments, replies, media, metrics and their analysis,
+//     with the text as written. The subject's ID in them (author, owner,
+//     mentions by ID) is replaced by replacement_id, so counts still hold
+//     but the person can't be found from them. Content the subject publishes
+//     later is stored under replacement_id too.
 message Erasure {
   string event_id = 1;
   string request_id = 2;
+  // The subject's platform code; empty for a person (SUBJECT_TYPE_PERSON).
   string platform = 3;
   SubjectType subject_type = 4;
-  // The account or person ID, "<platform>:account:<native id>".
+  // "<platform>:account:<native id>" for an account; "person:<n>" for a
+  // person known only by their face (REQ-028).
   string subject_id = 5;
-  // The owner's written order this carries out.
+  // The approval this carries out: "D-098/<request reference>".
   string owner_order_ref = 6;
   google.protobuf.Timestamp requested_at = 7;
+  // Since v1.8.0. What goes; see above.
+  ErasureScope scope = 8;
+  // Since v1.8.0. For an account: the ID that takes its place in kept
+  // content, "<platform>:account:erased:<random>", the same in every
+  // service. Chosen once by the sender; nothing links it back to the subject
+  // except each service's keyed hash of the subject, kept so later content
+  // gets the same replacement. Empty for a person.
+  string replacement_id = 9;
 }
 
 enum SubjectType {
   SUBJECT_TYPE_UNSPECIFIED = 0;
   SUBJECT_TYPE_PERSON = 1;
   SUBJECT_TYPE_ACCOUNT = 2;
+}
+
+// Since v1.8.0.
+enum ErasureScope {
+  ERASURE_SCOPE_UNSPECIFIED = 0;
+  // Personal data goes; content stays under replacement_id (D-098).
+  ERASURE_SCOPE_PERSONAL_DATA = 1;
 }

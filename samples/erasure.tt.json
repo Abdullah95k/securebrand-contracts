@@ -1,0 +1,11 @@
+{
+  "event_id": "evt-cl-er-0001",
+  "request_id": "er-2026-0001",
+  "platform": "tt",
+  "subject_type": "SUBJECT_TYPE_ACCOUNT",
+  "subject_id": "tt:account:6900000000000000001",
+  "owner_order_ref": "D-098/er-2026-0001",
+  "requested_at": "2026-12-20T15:00:00Z",
+  "scope": "ERASURE_SCOPE_PERSONAL_DATA",
+  "replacement_id": "tt:account:erased:0d9f4c2a7b8e4e51a3c6f1d2e5b7a904"
+}

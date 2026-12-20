@@ -15,6 +15,7 @@ import (
 	analysisv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1"
 	contentv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/content/v1"
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
+	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
 )
 
@@ -41,6 +42,7 @@ var check = map[string]struct {
 	"keyword_variants":   {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
 	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
 	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
+	"erasure":            {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -269,6 +271,26 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"analysis result kind mismatch", "item_analysis.fb.json", "differs from content_id's kind", func(m proto.Message) {
 			m.(*analysisv1.ItemAnalysis).Kind = "post"
+		}},
+		{"erasure without a scope", "erasure.tt.json", "want personal data", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).Scope = lifecyclev1.ErasureScope_ERASURE_SCOPE_UNSPECIFIED
+		}},
+		{"erasure of an account without a replacement", "erasure.tt.json", "want tt:account:erased:<random>", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).ReplacementId = ""
+		}},
+		{"erasure replacement on another platform", "erasure.tt.json", "want tt:account:erased:<random>", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).ReplacementId = "ig:account:erased:0d9f"
+		}},
+		{"erasure without the owner's approval", "erasure.tt.json", "want D-098/<request reference>", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).OwnerOrderRef = "owner said so"
+		}},
+		{"erasure of a person with a platform", "erasure.tt.json", "a person has no platform", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectType, e.SubjectId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "person:12"
+		}},
+		{"erasure of a person with a bad ID", "erasure.tt.json", "want person:<n>", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectType, e.SubjectId, e.Platform, e.ReplacementId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "tt:account:1", "", ""
 		}},
 	}
 	for _, tc := range cases {

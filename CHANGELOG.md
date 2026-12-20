@@ -2,6 +2,17 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.8.0, 20 December 2026
+
+Additions only; every v1.7.2 record is still valid. The owner's D-098 ("Yes but not delete the posts and their data just delete the personal information"), with D-097 (erasure includes face data).
+
+- `lifecycle.erasure.v1` is active (it was dormant) and compacted, keyed by the subject; records are kept for good so a restore from a backup erases the same data again. The client service sends them once our admin or team accepts a person's request.
+- `Erasure` gains `scope` (`ErasureScope`, only `ERASURE_SCOPE_PERSONAL_DATA`) and `replacement_id` (`<platform>:account:erased:<random>`, the same in every service).
+  - Deleted: the account's profile fields, profile pictures and banners with their analysis, faces (crops, vectors, links to groups and people), the person record, and labels or notes about them; nothing new of that kind is stored later.
+  - Kept: posts, comments, replies, media, metrics and their analysis, text as written, with the subject's ID replaced by `replacement_id`; later content by the subject gets the same replacement.
+  - A person known only by face is `person:<n>`, with no platform and no replacement.
+- Conformance: `conformance.Erasure`, with a sample.
+
 ## v1.7.2, 20 December 2026
 
 Comments only; no field or type changes, so the wire format and every registered schema are the same as v1.7.0. Agreed with the analysis session so that readers that drop tombstones, such as the platform's ClickHouse writer, see a term end.
