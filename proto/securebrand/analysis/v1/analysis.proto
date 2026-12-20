@@ -344,3 +344,66 @@ message CandidateScore {
   // What was read: name, bio, evidence, posts. Since v1.4.0.
   repeated string inputs = 12;
 }
+
+// DiscoveredKeyword is a search term analysis found in items matched to a
+// keyword group, and a model accepted (owner D-094, REQ-027). Topic
+// analysis.discovered_keywords.v1, compacted, keyed by keyword_id; a
+// tombstone when the term stops being active (expired, blocked, or out of
+// its group's top 20). The owner's list and its variants are not here.
+// Collectors search and match with it like a variant, at lower trust.
+// Since v1.7.0.
+message DiscoveredKeyword {
+  string event_id = 1;
+  // contracts.KeywordID(group, language, spelling): matches made with the
+  // term report this ID.
+  string keyword_id = 2;
+  string spelling = 3;
+  // The keyword group it searches for; an entity's ID when the group is
+  // that entity's.
+  string group = 4;
+  // ar, ar-Latn (Arabizi), ckb, kmr, en.
+  string language = 5;
+  // arabic, latin or empty.
+  string script = 6;
+  // The tracked or approved entity it is tied to, if any.
+  string entity_id = 7;
+  DiscoverySource source = 8;
+  // 0 to 1: the model's relevance times the evidence; collectors may search
+  // the best first.
+  float score = 9;
+  // Also a common word or another name: match it only with other evidence.
+  bool ambiguous = 10;
+  // Pinned by a person: no expiry, outside the cap.
+  bool pinned = 11;
+  google.protobuf.Timestamp first_seen_at = 12;
+  google.protobuf.Timestamp last_matched_at = 13;
+  // When it stops being searched unless new items match it (unset when
+  // pinned).
+  google.protobuf.Timestamp expires_at = 14;
+  DiscoveryEvidence evidence = 15;
+  Provenance provenance = 16;
+  // Grows by one each time the record changes; keep the highest.
+  uint32 version = 17;
+  google.protobuf.Timestamp decided_at = 18;
+}
+
+// Where a discovered term came from. Since v1.7.0.
+enum DiscoverySource {
+  DISCOVERY_SOURCE_UNSPECIFIED = 0;
+  DISCOVERY_SOURCE_HASHTAG = 1;
+  DISCOVERY_SOURCE_PHRASE = 2;
+  DISCOVERY_SOURCE_RISING = 3;
+  DISCOVERY_SOURCE_ENTITY = 4;
+  // Added by a person, not found.
+  DISCOVERY_SOURCE_PINNED = 5;
+}
+
+// The counts behind a discovered term, over the last 7 days of matched
+// items. Since v1.7.0.
+message DiscoveryEvidence {
+  uint32 items = 1;
+  uint32 authors = 2;
+  uint32 sources = 3;
+  // Today's count over its 7-day average (rising terms); 0 when unknown.
+  float trend = 4;
+}

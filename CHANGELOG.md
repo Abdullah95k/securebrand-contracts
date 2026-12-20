@@ -2,6 +2,16 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.7.0, 20 December 2026
+
+Additions only; every v1.6.0 record is still valid. The analysis session's design for the owner's "why isnt it dynamic and expandable as the platform might find new keywords during it work" (D-094, REQ-027).
+
+- New compacted topic `analysis.discovered_keywords.v1`, keyed by the term's keyword ID, with `DiscoveredKeyword`: a search term analysis found in items matched to a keyword group and a model accepted. A tombstone means the term stopped being active (expired, blocked, or out of its group's top 20).
+  - Its `keyword_id` is `contracts.KeywordID(group, language, spelling)`, like a variant's, so matches made with it report that ID.
+  - `source` (`DiscoverySource`: hashtag, phrase, rising, entity, or pinned by a person), `score` 0 to 1, `ambiguous`, `pinned`, `expires_at` (unset when pinned), `evidence` (`DiscoveryEvidence`: items, authors, sources and trend over 7 days), `version` (keep the highest).
+  - The owner's list and its variants stay on `analysis.keyword_variants.v1`; discovered terms never change them.
+- Conformance: `conformance.DiscoveredKeyword`, with a synthetic sample.
+
 ## v1.6.0, 20 December 2026
 
 Additions only; every v1.5.0 record is still valid. The analysis session's proposal for the owner's "read the loud comments" (D-093): the AI always reads the top comments of each post and every comment that names a tracked entity, then samples the rest.
