@@ -8,7 +8,7 @@
   "text_in_image": "عرض خاص", "description": "A shop front with a phone advert.",
   "labels": ["shop", "phone", "advert"], "people_count": 2,
   "sentiment": {"label": "positive", "score": 0.4, "confidence": 0.8, "calibrated_confidence": 0.74},
-  "entities": [{"entity_id": "ent-fake-brand", "name": "Fake Brand Iraq", "type": "brand", "origin": "video"}],
+  "entities": [{"entity_id": "ent-fake-brand", "name": "Fake Brand Iraq", "type": "brand", "origin": "video", "matched_by": "ai", "match_score": 0.88}],
   "topics": ["services.telecom.offers", "@ent-fake-brand"],
   "transcript": "عرض جديد لكل المشتركين", "transcript_lang": "ar", "transcript_source": "platform_captions",
   "ad_type": "own",

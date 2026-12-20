@@ -3,12 +3,13 @@
   "keyword_id": "electricity:ar:الکهرباء",
   "spelling": "الكهرباء", "group": "electricity", "language": "ar",
   "variants": [
-    {"keyword_id": "electricity:ar:الکهربا", "spelling": "الكهربا", "language": "ar", "kind": "VARIANT_KIND_DIALECT"},
+    {"keyword_id": "electricity:ar:الکهربا", "spelling": "الكهربا", "language": "ar", "kind": "VARIANT_KIND_DIALECT", "script": "arabic", "confidence": 0.95},
     {"keyword_id": "electricity:ar:الکهربه", "spelling": "الكهربه", "language": "ar", "kind": "VARIANT_KIND_MISSPELLING"},
-    {"keyword_id": "electricity:ar-latn:kahraba", "spelling": "kahraba", "language": "ar-Latn", "kind": "VARIANT_KIND_ARABIZI"},
+    {"keyword_id": "electricity:ar-latn:kahraba", "spelling": "kahraba", "language": "ar-Latn", "kind": "VARIANT_KIND_ARABIZI", "script": "latin", "confidence": 0.9, "ambiguous": false},
     {"keyword_id": "electricity:ckb:کارهبا", "spelling": "کارەبا", "language": "ckb", "kind": "VARIANT_KIND_KURDISH"},
     {"keyword_id": "electricity:ar:#الکهرباء", "spelling": "#الكهرباء", "language": "ar", "kind": "VARIANT_KIND_HASHTAG"}
   ],
   "input_hash": "sha256:0d9f3c1e",
+  "version": 2, "generated_at": "2026-12-20T09:00:00Z",
   "provenance": {"producer": "sb-analysis", "producer_version": "0.0.0-sample", "provider": "anthropic", "model": "sample-model", "prompt_version": "kw1", "route": "keywords", "lane": "batch", "analyzed_at": "2026-12-20T09:00:00Z", "analysis_version": 1}
 }

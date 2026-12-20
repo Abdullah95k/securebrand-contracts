@@ -189,7 +189,7 @@ igs and analysis must delete their local `securebrand.content.v1` when they adop
 
 Each collector session confirms its mapping, and the owner decides the points marked **owner**.
 
-1. **Shared keyword list:** settled (v1.3.0). It lives with the platform, never in a repository: one `term<TAB>language` per line, delivered to each service as the Secret `keyword-list` (key `keywords.tsv`) from the owner's GitHub secret. Its IDs are `contracts.KeywordID` (v1.1.0), and analysis publishes its variants on `analysis.keyword_variants.v1`.
+1. **Shared keyword list:** settled (v1.3.0). It lives with the platform, never in a repository: one `term<TAB>language` per line, with an optional third column for the group (v1.4.0; without it the term is its own group), delivered to each service as the Secret `keyword-list` (key `keywords.tsv`) from the owner's GitHub secret. Its IDs are `contracts.KeywordID` (v1.1.0), and analysis publishes its variants on `analysis.keyword_variants.v1`.
 2. **Instagram highlight items** are published only after one real read-only check shows logged-out Instagram serves them (igs).
 3. **Adoption:** each service adopts v1.0.0 in its own request from the owner, and the platform registers the subjects once production is up.
 

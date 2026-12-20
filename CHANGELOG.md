@@ -2,6 +2,21 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.4.0, 20 December 2026
+
+Additions only; every v1.3.0 record is still valid. The analysis session's proposal for the owner's "show how each match was found" (D-092), which arrived after v1.3.0 was out.
+
+- `TopicMatch` (topic ID, score 0 to 1, `matched_by`: keyword, ai or embedding), used by:
+  - `ItemAnalysis.topic_matches` (38);
+  - `CandidateScore.topic_matches` (10).
+- `EntityMention.matched_by` and `match_score` (7, 8): how a mention was found and how sure it is.
+- `MediaAnalysis.author_id`, `author_handle` and `author_name` (25 to 27): the author of the item holding the file, when it isn't the account (a comment's image).
+- `KeywordVariant.script` (arabic or latin), `confidence` (0 to 1) and `ambiguous` (5 to 7), and `VARIANT_KIND_OTHER`.
+- `KeywordVariants.version` and `generated_at` (9, 10): keep the highest version per keyword.
+- `CandidateScore.candidate_event_id`, `band` (high, medium, low), `matched_entity_ids` and `inputs` (name, bio, evidence, posts) (8, 9, 11, 12).
+- Checks for all of them: known values, scores within 0 to 1, a mention's score needs `matched_by`, a media author must be an account ID. The samples carry the new fields.
+- The keyword list may have an optional third column, the group: `term<TAB>language<TAB>group`. Without it the term is its own group.
+
 ## v1.3.0, 20 December 2026
 
 Additions only; every v1.2.0 record is still valid. From the owner's 20 Dec decisions (D-092: real names instead of codes, every kind of discovery on) and the analysis session's plan for them.

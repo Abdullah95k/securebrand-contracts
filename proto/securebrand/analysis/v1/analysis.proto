@@ -66,6 +66,21 @@ message EntityMention {
   string aspect = 5;
   // text, image or video.
   string origin = 6;
+  // How the mention was found: keyword, ai or embedding. Since v1.4.0.
+  string matched_by = 7;
+  // 0 to 1: the model's confidence, or the embedding's cosine similarity;
+  // 1 for a keyword. Since v1.4.0.
+  float match_score = 8;
+}
+
+// TopicMatch is how close a record is to one tracked topic, and how that was
+// found. Since v1.4.0.
+message TopicMatch {
+  string topic_id = 1;
+  // 0 to 1. For an embedding, the cosine similarity to the topic's anchor.
+  float score = 2;
+  // keyword, ai or embedding.
+  string matched_by = 3;
 }
 
 message Toxicity {
@@ -145,6 +160,8 @@ message ItemAnalysis {
   string author_name = 35;
   string account_handle = 36;
   string account_name = 37;
+  // The topics above with their score and how each was found. Since v1.4.0.
+  repeated TopicMatch topic_matches = 38;
 }
 
 message Logo {
@@ -186,6 +203,12 @@ message MediaAnalysis {
   // them (owner D-092). Since v1.3.0.
   string account_handle = 23;
   string account_name = 24;
+  // The author of the item holding the file, when it differs from the
+  // account (a comment's image has its own author): ID, handle and display
+  // name. Since v1.4.0.
+  string author_id = 25;
+  string author_handle = 26;
+  string author_name = 27;
 }
 
 // AuthorFlag says an author's bot level changed (topic analysis.author.v1,
@@ -247,6 +270,10 @@ message KeywordVariants {
   // new run.
   string input_hash = 7;
   Provenance provenance = 8;
+  // Grows by one each time this keyword's variants are made again; keep the
+  // highest. Since v1.4.0.
+  uint32 version = 9;
+  google.protobuf.Timestamp generated_at = 10;
 }
 
 // KeywordVariant is one variant of a keyword. Since v1.3.0.
@@ -259,6 +286,15 @@ message KeywordVariant {
   // ar, ckb, kmr, en; Arabizi (Arabic in Latin letters) is ar-Latn.
   string language = 3;
   VariantKind kind = 4;
+  // arabic or latin (Arabizi is ar-Latn in latin). Since v1.4.0.
+  string script = 5;
+  // The model's confidence that people really write it this way, 0 to 1.
+  // Since v1.4.0.
+  float confidence = 6;
+  // True when the spelling is also a common word or another name: match it
+  // only together with other evidence (another keyword, an Iraq rule).
+  // Since v1.4.0.
+  bool ambiguous = 7;
 }
 
 // VariantKind is how a variant differs from its keyword. Since v1.3.0.
@@ -270,6 +306,8 @@ enum VariantKind {
   VARIANT_KIND_MISSPELLING = 4;
   VARIANT_KIND_KURDISH = 5;
   VARIANT_KIND_HASHTAG = 6;
+  // Since v1.4.0.
+  VARIANT_KIND_OTHER = 7;
 }
 
 // CandidateScore is analysis's relevance score for one discovery candidate
@@ -289,4 +327,14 @@ message CandidateScore {
   repeated string topics = 5;
   google.protobuf.Timestamp scored_at = 6;
   Provenance provenance = 7;
+  // The discovery.candidate.v1 event scored last. Since v1.4.0.
+  string candidate_event_id = 8;
+  // high, medium or low (thresholds in analysis's config). Since v1.4.0.
+  string band = 9;
+  // The topics above with their score and how each was found. Since v1.4.0.
+  repeated TopicMatch topic_matches = 10;
+  // Tracked entities the name, bio or evidence mention. Since v1.4.0.
+  repeated string matched_entity_ids = 11;
+  // What was read: name, bio, evidence, posts. Since v1.4.0.
+  repeated string inputs = 12;
 }

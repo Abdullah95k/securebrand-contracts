@@ -518,6 +518,8 @@ func ItemAnalysis(m *analysisv1.ItemAnalysis, opt Options) error {
 	if m.GetContentVersion() <= 0 {
 		p.addf("content_version must be the analysed item's envelope.version")
 	}
+	checkMentions(&p, m.GetEntities())
+	checkTopicMatches(&p, "topic_matches", m.GetTopicMatches())
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
@@ -599,6 +601,12 @@ func MediaAnalysis(m *analysisv1.MediaAnalysis, opt Options) error {
 	if m.GetTranscript() != "" && (m.GetTranscriptLang() == "" || m.GetTranscriptSource() == "") {
 		p.addf("a transcript needs transcript_lang and transcript_source")
 	}
+	if a := m.GetAuthorId(); a != "" {
+		if k := checkID(&p, r, "author_id", a, "", opt); k != "" && k != "account" {
+			p.addf("author_id kind %q, want account", k)
+		}
+	}
+	checkMentions(&p, m.GetEntities())
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
@@ -685,6 +693,12 @@ func KeywordVariants(m *analysisv1.KeywordVariants, opt Options) error {
 		if v.GetKind() == analysisv1.VariantKind_VARIANT_KIND_UNSPECIFIED {
 			p.addf("variants[%d].kind unspecified", i)
 		}
+		if !scripts[v.GetScript()] {
+			p.addf("variants[%d].script %q: want arabic, latin or empty", i, v.GetScript())
+		}
+		if c := v.GetConfidence(); c < 0 || c > 1 {
+			p.addf("variants[%d].confidence %v outside 0 to 1", i, c)
+		}
 		if want := contracts.KeywordID(m.GetGroup(), v.GetLanguage(), v.GetSpelling()); v.GetKeywordId() != want {
 			p.addf("variants[%d].keyword_id %q differs from KeywordID(group, language, spelling) %q", i, v.GetKeywordId(), want)
 		}
@@ -730,6 +744,51 @@ func CandidateScore(m *analysisv1.CandidateScore, opt Options) error {
 	if m.GetScoredAt() == nil {
 		p.addf("scored_at missing")
 	}
+	if !bands[m.GetBand()] {
+		p.addf("band %q: want high, medium, low or empty", m.GetBand())
+	}
+	checkTopicMatches(&p, "topic_matches", m.GetTopicMatches())
+	for i, in := range m.GetInputs() {
+		if !scoreInputs[in] {
+			p.addf("inputs[%d] %q: want name, bio, evidence or posts", i, in)
+		}
+	}
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
+}
+
+var (
+	matchedBy   = map[string]bool{"keyword": true, "ai": true, "embedding": true}
+	scripts     = map[string]bool{"": true, "arabic": true, "latin": true}
+	bands       = map[string]bool{"": true, "high": true, "medium": true, "low": true}
+	scoreInputs = map[string]bool{"name": true, "bio": true, "evidence": true, "posts": true}
+)
+
+// checkMentions checks the v1.4.0 match fields of entity mentions: both are
+// optional, but a score needs to say how it was found.
+func checkMentions(p *Problems, es []*analysisv1.EntityMention) {
+	for i, e := range es {
+		if b := e.GetMatchedBy(); b != "" && !matchedBy[b] {
+			p.addf("entities[%d].matched_by %q: want keyword, ai or embedding", i, b)
+		}
+		if s := e.GetMatchScore(); s < 0 || s > 1 {
+			p.addf("entities[%d].match_score %v outside 0 to 1", i, s)
+		} else if s > 0 && e.GetMatchedBy() == "" {
+			p.addf("entities[%d] has match_score without matched_by", i)
+		}
+	}
+}
+
+func checkTopicMatches(p *Problems, field string, ts []*analysisv1.TopicMatch) {
+	for i, t := range ts {
+		if t.GetTopicId() == "" {
+			p.addf("%s[%d].topic_id empty", field, i)
+		}
+		if s := t.GetScore(); s < 0 || s > 1 {
+			p.addf("%s[%d].score %v outside 0 to 1", field, i, s)
+		}
+		if !matchedBy[t.GetMatchedBy()] {
+			p.addf("%s[%d].matched_by %q: want keyword, ai or embedding", field, i, t.GetMatchedBy())
+		}
+	}
 }
