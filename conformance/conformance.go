@@ -1375,3 +1375,189 @@ func KeywordOverride(m *analysisv1.KeywordOverride, opt Options) error {
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
+
+// Follow checks a content.follow.v1 event. Since v1.12.0.
+func Follow(m *contentv1.Follow, opt Options) error {
+	r, _ := Load()
+	p := Envelope(m.GetEnvelope(), "follow", opt)
+	if m.GetDirection() == contentv1.FollowDirection_FOLLOW_DIRECTION_UNSPECIFIED {
+		p.addf("direction unspecified")
+	}
+	if m.GetPerson().GetId() == "" {
+		p.addf("person needs an id")
+	} else if m.GetPerson().GetId() == m.GetEnvelope().GetId() {
+		p.addf("person is the monitored account itself")
+	}
+	checkRef(&p, r, "person", m.GetPerson(), opt)
+	for field, v := range map[string]*int64{"person_posts": m.PersonPosts, "person_followers": m.PersonFollowers, "person_following": m.PersonFollowing} {
+		if v != nil && *v < 0 {
+			p.addf("%s %d is negative", field, *v)
+		}
+	}
+	return p.Err()
+}
+
+var (
+	countryRE     = regexp.MustCompile(`^[A-Z]{2}$`)
+	subdivisionRE = regexp.MustCompile(`^[A-Z]{2}-[A-Z0-9]{1,3}$`)
+)
+
+// locationStated and locationSupporting sort the signal kinds (D-101).
+var (
+	locationStated = map[analysisv1.LocationSignalKind]bool{
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_STATED_COUNTRY: true, analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_CONTACT_ADDRESS: true,
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_BIO: true, analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_NAME: true,
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_PHONE_CODE: true, analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_WEB_DOMAIN: true,
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_STATED_LOCATION: true,
+	}
+	locationSupporting = map[analysisv1.LocationSignalKind]bool{
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_PLACE_TAGS: true, analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_PLACE_MENTIONS: true,
+		analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_DIALECT: true,
+	}
+)
+
+// checkSubdivision checks an ISO 3166-2 code against its country.
+func checkSubdivision(p *Problems, field, sub, country string) {
+	if sub == "" {
+		return
+	}
+	if !subdivisionRE.MatchString(sub) {
+		p.addf("%s %q: want ISO 3166-2 such as IQ-BG", field, sub)
+	} else if sub[:2] != country {
+		p.addf("%s %q is not in country %q", field, sub, country)
+	}
+}
+
+// AccountLocation checks an analysis.account_location.v1 event. Supporting
+// signals never place an account alone: a stated basis needs a stated signal
+// for the country, an estimated one a network signal. Since v1.12.0.
+func AccountLocation(m *analysisv1.AccountLocation, opt Options) error {
+	var p Problems
+	r, _ := Load()
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if k := checkID(&p, r, "account_id", m.GetAccountId(), m.GetPlatform(), opt); k != "" && k != "account" {
+		p.addf("account_id kind %q, want account", k)
+	}
+	c := m.GetCountryCode()
+	stated, network := false, false
+	for i, s := range m.GetSignals() {
+		f := fmt.Sprintf("signals[%d]", i)
+		if s.GetKind() == analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_UNSPECIFIED {
+			p.addf("%s kind unspecified", f)
+		}
+		if !countryRE.MatchString(s.GetCountryCode()) {
+			p.addf("%s country_code %q: want ISO 3166-1 alpha-2", f, s.GetCountryCode())
+		}
+		checkSubdivision(&p, f+".subdivision_code", s.GetSubdivisionCode(), s.GetCountryCode())
+		if s.GetCount() < 1 {
+			p.addf("%s count must be at least 1", f)
+		}
+		if w := s.GetWeight(); w < 0 || w > 1 {
+			p.addf("%s weight %v: want 0 to 1", f, w)
+		}
+		if s.GetCountryCode() == c {
+			switch {
+			case locationStated[s.GetKind()]:
+				stated = true
+			case !locationSupporting[s.GetKind()]:
+				network = true
+			}
+		}
+	}
+	switch m.GetBasis() {
+	case analysisv1.LocationBasis_LOCATION_BASIS_UNSPECIFIED:
+		p.addf("basis unspecified")
+	case analysisv1.LocationBasis_LOCATION_BASIS_UNKNOWN:
+		if c != "" || m.GetSubdivisionCode() != "" || m.GetCity() != "" {
+			p.addf("an unknown basis has no country, subdivision or city")
+		}
+	default:
+		if !countryRE.MatchString(c) {
+			p.addf("country_code %q: want ISO 3166-1 alpha-2", c)
+		}
+		if m.GetBasis() == analysisv1.LocationBasis_LOCATION_BASIS_STATED && !stated {
+			p.addf("a stated basis needs a stated signal for %q", c)
+		}
+		if m.GetBasis() == analysisv1.LocationBasis_LOCATION_BASIS_ESTIMATED {
+			if !network {
+				p.addf("an estimated basis needs a network signal for %q: supporting signals never place an account alone", c)
+			}
+			if m.GetCity() != "" {
+				p.addf("city comes only from a stated signal")
+			}
+		}
+	}
+	checkSubdivision(&p, "subdivision_code", m.GetSubdivisionCode(), c)
+	if v := m.GetConfidence(); v < 0 || v > 1 {
+		p.addf("confidence %v: want 0 to 1", v)
+	}
+	if m.GetComputedAt() == nil {
+		p.addf("computed_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// AudienceMix checks an analysis.audience_mix.v1 event: shares of at least 5
+// commenters each (smaller ones go in "other"), adding up to at most 1.
+// Since v1.12.0.
+func AudienceMix(m *analysisv1.AudienceMix, opt Options) error {
+	var p Problems
+	r, _ := Load()
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if k := checkID(&p, r, "account_id", m.GetAccountId(), m.GetPlatform(), opt); k != "" && k != "account" {
+		p.addf("account_id kind %q, want account", k)
+	}
+	if m.GetWindowDays() < 1 || m.GetWindowEnd() == nil {
+		p.addf("window_days must be positive and window_end set")
+	}
+	if m.GetCommenters() < 0 || m.GetCommenters() > m.GetComments() {
+		p.addf("commenters %d: want 0 to comments (%d)", m.GetCommenters(), m.GetComments())
+	}
+	for field, of := range map[string]int64{"commenters_located": m.GetCommentersLocated(), "commenters_with_language": m.GetCommentersWithLanguage()} {
+		if of < 0 || of > m.GetCommenters() {
+			p.addf("%s %d: want 0 to commenters (%d)", field, of, m.GetCommenters())
+		}
+	}
+	for field, set := range map[string]struct {
+		shares []*analysisv1.AudienceShare
+		of     int64
+	}{"countries": {m.GetCountries(), m.GetCommentersLocated()}, "languages": {m.GetLanguages(), m.GetCommentersWithLanguage()}} {
+		var sum float64
+		var n int64
+		seen := map[string]bool{}
+		for i, s := range set.shares {
+			f := fmt.Sprintf("%s[%d]", field, i)
+			if s.GetValue() == "" || seen[s.GetValue()] {
+				p.addf("%s value %q empty or repeated", f, s.GetValue())
+			}
+			seen[s.GetValue()] = true
+			if field == "countries" && s.GetValue() != "other" && !countryRE.MatchString(s.GetValue()) {
+				p.addf("%s value %q: want ISO 3166-1 alpha-2 or other", f, s.GetValue())
+			}
+			if s.GetValue() != "other" && s.GetCommenters() < 5 {
+				p.addf("%s has %d commenters: fewer than 5 go in other", f, s.GetCommenters())
+			}
+			if v := s.GetShare(); v < 0 || v > 1 {
+				p.addf("%s share %v: want 0 to 1", f, v)
+			}
+			sum += float64(s.GetShare())
+			n += s.GetCommenters()
+		}
+		if sum > 1.001 {
+			p.addf("%s shares add up to %.3f, more than 1", field, sum)
+		}
+		if n > set.of {
+			p.addf("%s count %d commenters, more than %d", field, n, set.of)
+		}
+	}
+	if m.GetComputedAt() == nil {
+		p.addf("computed_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}

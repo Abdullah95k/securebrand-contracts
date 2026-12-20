@@ -1,0 +1,15 @@
+{
+  "envelope": {
+    "event_id": "evt-tt-follow-0001", "platform": "tt", "kind": "follow",
+    "id": "tt:account:7000000000000000001", "native_id": "7000000000000000001",
+    "observed_at": "2026-12-20T09:00:00Z", "version": "1797757200000000",
+    "provenance": {"collector": "tks", "collector_version": "0.30.0", "parser_version": "12",
+      "source_operation": "user_list", "acquisition": "ACQUISITION_SCRAPED_LOGGED_OUT", "mode": "CRAWL_MODE_REFRESH"}
+  },
+  "direction": "FOLLOW_DIRECTION_FOLLOWER",
+  "person": {"id": "tt:account:7000000000000000099", "native_id": "7000000000000000099", "handle": "fake_person_99", "display_name": "Example Person"},
+  "person_private": false,
+  "person_posts": "12",
+  "person_followers": "340",
+  "person_following": "210"
+}

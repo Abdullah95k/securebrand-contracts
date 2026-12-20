@@ -51,6 +51,9 @@ var check = map[string]struct {
 	"keyword_action":     {func() proto.Message { return &portalv1.KeywordAction{} }, func(m proto.Message, o Options) error { return KeywordAction(m.(*portalv1.KeywordAction), o) }},
 	"keyword_override":   {func() proto.Message { return &analysisv1.KeywordOverride{} }, func(m proto.Message, o Options) error { return KeywordOverride(m.(*analysisv1.KeywordOverride), o) }},
 	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
+	"follow":             {func() proto.Message { return &contentv1.Follow{} }, func(m proto.Message, o Options) error { return Follow(m.(*contentv1.Follow), o) }},
+	"account_location":   {func() proto.Message { return &analysisv1.AccountLocation{} }, func(m proto.Message, o Options) error { return AccountLocation(m.(*analysisv1.AccountLocation), o) }},
+	"audience_mix":       {func() proto.Message { return &analysisv1.AudienceMix{} }, func(m proto.Message, o Options) error { return AudienceMix(m.(*analysisv1.AudienceMix), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -397,6 +400,34 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"link of a face and a group at once", "face_action.link.json", "one face or one group", func(m proto.Message) {
 			m.(*portalv1.FaceAction).GroupIds = []string{"fg:15"}
+		}},
+		{"follow of the account itself", "follow.tt.json", "the monitored account itself", func(m proto.Message) {
+			m.(*contentv1.Follow).Person.Id = "tt:account:7000000000000000001"
+		}},
+		{"follow without a direction", "follow.tt.json", "direction unspecified", func(m proto.Message) {
+			m.(*contentv1.Follow).Direction = contentv1.FollowDirection_FOLLOW_DIRECTION_UNSPECIFIED
+		}},
+		{"estimate on supporting signals only", "account_location.tt.json", "supporting signals never place an account alone", func(m proto.Message) {
+			l := m.(*analysisv1.AccountLocation)
+			l.Signals = l.Signals[2:3]
+		}},
+		{"stated basis without a stated signal", "account_location.tt.json", "a stated basis needs a stated signal", func(m proto.Message) {
+			m.(*analysisv1.AccountLocation).Basis = analysisv1.LocationBasis_LOCATION_BASIS_STATED
+		}},
+		{"city on an estimate", "account_location.tt.json", "city comes only from a stated signal", func(m proto.Message) {
+			m.(*analysisv1.AccountLocation).City = "Erbil"
+		}},
+		{"subdivision of another country", "account_location.fb.json", "is not in country", func(m proto.Message) {
+			m.(*analysisv1.AccountLocation).SubdivisionCode = "TR-34"
+		}},
+		{"unknown basis with a country", "account_location.fb.json", "an unknown basis has no country", func(m proto.Message) {
+			m.(*analysisv1.AccountLocation).Basis = analysisv1.LocationBasis_LOCATION_BASIS_UNKNOWN
+		}},
+		{"audience share of 3 commenters", "audience_mix.fb.json", "fewer than 5 go in other", func(m proto.Message) {
+			m.(*analysisv1.AudienceMix).Countries[1].Commenters = 3
+		}},
+		{"audience shares over 1", "audience_mix.fb.json", "more than 1", func(m proto.Message) {
+			m.(*analysisv1.AudienceMix).Languages[0].Share = 0.9
 		}},
 		{"link without a person", "face_action.link.json", "one face or one group, and person_id", func(m proto.Message) {
 			m.(*portalv1.FaceAction).PersonId = ""

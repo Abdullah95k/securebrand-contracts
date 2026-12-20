@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+// Where an account is from, and where a page's audience is from (owner
+// D-101, 20 Dec). Since v1.12.0.
+//
+// Stated signals are what the account itself shows: the country it chose,
+// its location or address, a flag or place name in its bio or name, a phone
+// country code or a country web domain. Supporting signals (places it tags,
+// places it mentions, its dialect) never place an account on their own, and
+// place tags and mentions weigh least: people post while travelling. The
+// network signals (who comments where, who follows whom) can. Signals carry
+// no text: never the bio, address, phone number or post that gave them.
+//
+// After an account's erasure (D-098) its AccountLocation is deleted: a
+// tombstone on analysis.account_location.v1, and the writer's erasure.
+
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/analysis/v1/analysis.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// AccountLocation is the country an account is from, with the signals behind
+// it (topic analysis.account_location.v1, compacted, key: the account ID).
+message AccountLocation {
+  string event_id = 1;
+  // A platform code from registry/platforms.yaml.
+  string platform = 2;
+  // The account's contract ID ("fb:account:…").
+  string account_id = 3;
+  LocationBasis basis = 4;
+  // ISO 3166-1 alpha-2 ("IQ"); empty when the basis is unknown.
+  string country_code = 5;
+  // ISO 3166-2 ("IQ-BG", "IQ-AR") when known; it starts with country_code.
+  string subdivision_code = 6;
+  // A city, only from a stated signal.
+  string city = 7;
+  // How sure the estimate is, 0 to 1.
+  float confidence = 8;
+  repeated LocationSignal signals = 9;
+  google.protobuf.Timestamp computed_at = 10;
+  // The account's handle and display name, as the latest content record
+  // carried them (owner D-092).
+  string account_handle = 11;
+  string account_name = 12;
+  Provenance provenance = 13;
+}
+
+// LocationBasis is what the country rests on.
+enum LocationBasis {
+  LOCATION_BASIS_UNSPECIFIED = 0;
+  // At least one stated signal gives the country.
+  LOCATION_BASIS_STATED = 1;
+  // No stated signal; a network signal gives it, with supporting signals.
+  LOCATION_BASIS_ESTIMATED = 2;
+  // Not enough to say; country_code is empty.
+  LOCATION_BASIS_UNKNOWN = 3;
+}
+
+// LocationSignal is one kind of evidence and the country it points to.
+message LocationSignal {
+  LocationSignalKind kind = 1;
+  // ISO 3166-1 alpha-2.
+  string country_code = 2;
+  // ISO 3166-2 when the signal gives it.
+  string subdivision_code = 3;
+  // How many observations back it: tagged posts, mentions, items read for
+  // dialect, commented pages, linked accounts. 1 for a single stated value.
+  int32 count = 4;
+  // Its weight in the result, 0 to 1.
+  float weight = 5;
+}
+
+// LocationSignalKind is the kind of evidence.
+enum LocationSignalKind {
+  LOCATION_SIGNAL_KIND_UNSPECIFIED = 0;
+  // Stated. Account.stated_country (a YouTube channel's chosen country).
+  LOCATION_SIGNAL_KIND_STATED_COUNTRY = 1;
+  // Stated. Account.contact addresses (a Facebook page's address).
+  LOCATION_SIGNAL_KIND_CONTACT_ADDRESS = 2;
+  // Stated. A flag or place name in the bio.
+  LOCATION_SIGNAL_KIND_BIO = 3;
+  // Stated. A flag or place name in the display name.
+  LOCATION_SIGNAL_KIND_NAME = 4;
+  // Stated. A phone number's country calling code.
+  LOCATION_SIGNAL_KIND_PHONE_CODE = 5;
+  // Stated. A country web domain (".iq") in the account's links.
+  LOCATION_SIGNAL_KIND_WEB_DOMAIN = 6;
+  // Stated. Account.location (an Instagram business city).
+  LOCATION_SIGNAL_KIND_STATED_LOCATION = 7;
+  // Supporting, low weight. Places the account tags in its posts.
+  LOCATION_SIGNAL_KIND_PLACE_TAGS = 8;
+  // Supporting, low weight. Places its posts and comments mention.
+  LOCATION_SIGNAL_KIND_PLACE_MENTIONS = 9;
+  // Supporting. The dialect or language it writes in.
+  LOCATION_SIGNAL_KIND_DIALECT = 10;
+  // Network. Where the pages it comments on are from, or (for a page) where
+  // its commenters are from.
+  LOCATION_SIGNAL_KIND_COMMENT_NETWORK = 11;
+  // Network. Where the accounts it follows and that follow it are from.
+  LOCATION_SIGNAL_KIND_FOLLOW_NETWORK = 12;
+}
+
+// AudienceMix is who comments on an account's posts, as shares of its
+// commenters (owner D-101, signal 13; topic analysis.audience_mix.v1,
+// compacted, key: the account ID). Counts only: no commenter is named, and a
+// value with fewer than 5 commenters is counted in "other".
+message AudienceMix {
+  string event_id = 1;
+  string platform = 2;
+  // The page, channel or profile whose posts were commented on.
+  string account_id = 3;
+  // The window: window_days days ending at window_end.
+  int32 window_days = 4;
+  google.protobuf.Timestamp window_end = 5;
+  int64 comments = 6;
+  // Distinct commenters in the window.
+  int64 commenters = 7;
+  // Commenters with a known country (an AccountLocation stated or
+  // estimated); the shares in countries are of these.
+  int64 commenters_located = 8;
+  // By country (ISO 3166-1 alpha-2, or "other").
+  repeated AudienceShare countries = 9;
+  // Commenters with a known language; the shares in languages are of these.
+  int64 commenters_with_language = 10;
+  // By what they write in: an Arabic dialect (iraqi, gulf, levantine,
+  // egyptian, msa, other_arabic), another language (ISO 639: ckb, kmr, en,
+  // tr, fa...) or "other".
+  repeated AudienceShare languages = 11;
+  google.protobuf.Timestamp computed_at = 12;
+  string account_handle = 13;
+  string account_name = 14;
+  Provenance provenance = 15;
+}
+
+// AudienceShare is one value's commenters and their share.
+message AudienceShare {
+  string value = 1;
+  int64 commenters = 2;
+  // 0 to 1.
+  float share = 3;
+}

@@ -1,0 +1,21 @@
+{
+  "event_id": "evt-an-mix-0001", "platform": "fb",
+  "account_id": "fb:account:100000000000001",
+  "window_days": 30, "window_end": "2026-12-20T00:00:00Z",
+  "comments": "5200", "commenters": "1800", "commenters_located": "900",
+  "countries": [
+    {"value": "IQ", "commenters": "760", "share": 0.844},
+    {"value": "TR", "commenters": "40", "share": 0.044},
+    {"value": "other", "commenters": "100", "share": 0.111}
+  ],
+  "commenters_with_language": "1500",
+  "languages": [
+    {"value": "iraqi", "commenters": "1050", "share": 0.7},
+    {"value": "ckb", "commenters": "225", "share": 0.15},
+    {"value": "gulf", "commenters": "150", "share": 0.1},
+    {"value": "other", "commenters": "75", "share": 0.05}
+  ],
+  "computed_at": "2026-12-20T22:00:00Z",
+  "account_handle": "examplepage", "account_name": "Example Page",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0", "analyzed_at": "2026-12-20T22:00:00Z", "analysis_version": 1, "purpose": "current"}
+}

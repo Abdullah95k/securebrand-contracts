@@ -14,6 +14,7 @@ topics:
   - {topic: content.media.v1,            type: securebrand.content.v1.Media,            key: media id}
   - {topic: content.audio.v1,            type: securebrand.content.v1.Audio,            key: audio id}
   - {topic: content.playlist.v1,         type: securebrand.content.v1.Playlist,         key: playlist id}
+  - {topic: content.follow.v1,           type: securebrand.content.v1.Follow,           key: monitored account id}
   - {topic: content.live_chat.v1,        type: securebrand.content.v1.LiveChatMessage,  key: live post id, status: reserved}
   - {topic: content.transcript.v1,       type: securebrand.content.v1.Transcript,       key: post id, status: reserved}
   - {topic: content.media.ready.v1,      type: securebrand.media.v1.MediaReady,         key: media id}
@@ -34,6 +35,8 @@ topics:
   - {topic: analysis.persons.v1,         type: securebrand.analysis.v1.Person,          key: person id, cleanup: compact}
   - {topic: analysis.face_proposals.v1,  type: securebrand.analysis.v1.FaceProposal,    key: proposal id, cleanup: compact}
   - {topic: analysis.keyword_overrides.v1, type: securebrand.analysis.v1.KeywordOverride, key: override id, cleanup: compact}
+  - {topic: analysis.account_location.v1, type: securebrand.analysis.v1.AccountLocation, key: account id, cleanup: compact}
+  - {topic: analysis.audience_mix.v1,    type: securebrand.analysis.v1.AudienceMix,     key: account id, cleanup: compact}
   - {topic: portal.keyword_actions.v1,   type: securebrand.portal.v1.KeywordAction,     key: action id}
   - {topic: portal.face_actions.v1,      type: securebrand.portal.v1.FaceAction,        key: action id}
   - {topic: lifecycle.erasure.v1,        type: securebrand.lifecycle.v1.Erasure,        key: subject id, cleanup: compact}

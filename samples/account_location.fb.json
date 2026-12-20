@@ -1,0 +1,15 @@
+{
+  "event_id": "evt-an-loc-0001", "platform": "fb",
+  "account_id": "fb:account:100000000000001",
+  "basis": "LOCATION_BASIS_STATED",
+  "country_code": "IQ", "subdivision_code": "IQ-BG", "city": "Baghdad",
+  "confidence": 0.95,
+  "signals": [
+    {"kind": "LOCATION_SIGNAL_KIND_CONTACT_ADDRESS", "country_code": "IQ", "subdivision_code": "IQ-BG", "count": 1, "weight": 0.6},
+    {"kind": "LOCATION_SIGNAL_KIND_PHONE_CODE", "country_code": "IQ", "count": 1, "weight": 0.3},
+    {"kind": "LOCATION_SIGNAL_KIND_DIALECT", "country_code": "IQ", "count": 40, "weight": 0.1}
+  ],
+  "computed_at": "2026-12-20T22:00:00Z",
+  "account_handle": "examplepage", "account_name": "Example Page",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0", "analyzed_at": "2026-12-20T22:00:00Z", "analysis_version": 1, "purpose": "current"}
+}
