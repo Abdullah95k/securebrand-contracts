@@ -194,6 +194,14 @@ message Person {
   // confirms it (then empty; always empty for a person our team defined).
   // Readers show such a person to that entity and our team only.
   string defined_by_entity_id = 11;
+  // The person_ref (a UUID) of the portal's DEFINE that created the person,
+  // so the portal finds the person it asked for. Empty for a person defined
+  // otherwise (our team's command line, or before v1.11.0). Since v1.11.0.
+  string person_ref = 12;
+  // Set, with withdrawn_at, when the person was merged into another
+  // (portal.face_actions.v1 MERGE_PERSONS): readers send links to the
+  // person named here. An UNDO clears both. Since v1.11.0.
+  string merged_into = 13;
 }
 
 // FaceProposal: something sb-analysis suggests and only a person decides

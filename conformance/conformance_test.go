@@ -340,6 +340,16 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"person defined by our team marked as an entity's", "person.json", "for a client entity", func(m proto.Message) {
 			m.(*analysisv1.Person).DefinedByEntityId = "securebrand"
 		}},
+		{"person with a bad person_ref", "person.json", "want a lowercase UUID", func(m proto.Message) {
+			m.(*analysisv1.Person).PersonRef = "ref-1"
+		}},
+		{"person merged into itself", "person.json", "merged_into is the person itself", func(m proto.Message) {
+			pr := m.(*analysisv1.Person)
+			pr.MergedInto, pr.WithdrawnAt = pr.PersonId, pr.CreatedAt
+		}},
+		{"merged person not withdrawn", "person.json", "merged_into needs withdrawn_at", func(m proto.Message) {
+			m.(*analysisv1.Person).MergedInto = "person:9"
+		}},
 		{"confirm link without its entity", "face_proposal.json", "a client entity on CONFIRM_LINK", func(m proto.Message) {
 			m.(*analysisv1.FaceProposal).LinkEntityId = ""
 		}},
