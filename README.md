@@ -28,6 +28,7 @@ It was built from every collector's field inventory and contract notes (fbs, igs
 | `proto/securebrand/coverage/v1/` | JobCoverage: what each job did and didn't get, and why |
 | `proto/securebrand/registry/v1/` | AccountRequest: one way to ask any collector to add, change or pause an account |
 | `proto/securebrand/analysis/v1/` | What analysis produces: ItemAnalysis, MediaAnalysis, AuthorFlag, TopicUpdate, KeywordVariants, CandidateScore, DiscoveredKeyword, and (since v1.9.0, REQ-028) MediaFaces, FaceGroup and Person |
+| `proto/securebrand/portal/v1/` | What the portal sends (since v1.9.0, REQ-028): FaceAction, one record per face labelling action by an organisation user or our admin and team |
 | `proto/securebrand/lifecycle/v1/` | Erasure (since v1.8.0, D-098): a person's personal data goes, their posts and comments stay under a replacement ID |
 | `registry/` | Platform codes, topics and documented `extras` keys |
 | `gen/go/` | Go code generated from `proto/` (`buf generate`) |

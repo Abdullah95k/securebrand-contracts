@@ -17,6 +17,7 @@ import (
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
 	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
+	portalv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1"
 )
 
 // check maps a sample's file-name prefix to its message type and checker.
@@ -46,6 +47,7 @@ var check = map[string]struct {
 	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
 	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
 	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
+	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -331,6 +333,31 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"person without a name", "person.json", "name empty", func(m proto.Message) {
 			m.(*analysisv1.Person).Name = " "
+		}},
+		{"face action by e-mail", "face_action.link.json", "never empty or an e-mail", func(m proto.Message) {
+			m.(*portalv1.FaceAction).ActorUserId = "someone@example.com"
+		}},
+		{"org user claiming the staff entity", "face_action.link.json", "for our admin and team", func(m proto.Message) {
+			m.(*portalv1.FaceAction).ActorEntityId = "securebrand"
+		}},
+		{"link of a face and a group at once", "face_action.link.json", "one face or one group", func(m proto.Message) {
+			m.(*portalv1.FaceAction).GroupIds = []string{"fg:15"}
+		}},
+		{"link without a person", "face_action.link.json", "one face or one group, and person_id", func(m proto.Message) {
+			m.(*portalv1.FaceAction).PersonId = ""
+		}},
+		{"seed by an organisation", "face_action.link.json", "only our admin and team seed", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.PersonId = portalv1.FaceActionType_FACE_ACTION_TYPE_DEFINE, ""
+			a.PersonRef, a.DisplayName, a.SeedAccountId = "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f", "Example", "tt:account:7000000000000000001"
+		}},
+		{"merge people by an organisation", "face_action.link.json", "only our admin and team merge people", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.FaceIds, a.TargetPersonId = portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS, nil, "person:9"
+		}},
+		{"undo of itself", "face_action.link.json", "another action's UUID", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.UndoneActionId = portalv1.FaceActionType_FACE_ACTION_TYPE_UNDO, a.ActionId
 		}},
 	}
 	for _, tc := range cases {

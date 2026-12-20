@@ -1,0 +1,11 @@
+{
+  "event_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "action_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "action": "FACE_ACTION_TYPE_DEFINE",
+  "occurred_at": "2026-12-20T10:20:00Z",
+  "actor_user_id": "usr_staff_01", "actor_role": "ACTOR_ROLE_STAFF_TEAM",
+  "actor_entity_id": "securebrand", "surface": "staff_console",
+  "client_build": "0123456789abcdef0123456789abcdef01234567",
+  "group_ids": ["fg:7"], "person_ref": "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+  "display_name": "Example Public Figure", "seed_account_id": "tt:account:7000000000000000001"
+}

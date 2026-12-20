@@ -1,0 +1,93 @@
+syntax = "proto3";
+
+// securebrand.portal.v1: what the client service (the portal and the staff
+// console) sends to the other services. Since v1.9.0.
+package securebrand.portal.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1;portalv1";
+
+// FaceAction: one action a person took on faces in the portal or the staff
+// console (REQ-028 F5; topic portal.face_actions.v1, key: action_id).
+// sb-analysis applies it as it applies its own CLI actions, keeps it with
+// who took it, and publishes the result on analysis.media_faces.v1,
+// analysis.face_groups.v1 and analysis.persons.v1.
+//
+// The client sends an action only after checking that the actor's entity
+// can see every face's media (the sources the entity monitors); sb-analysis
+// checks again. A link by an entity's user is PENDING for our team to
+// confirm; only our admin and team (actor_entity_id "securebrand") confirm,
+// reject, seed or act on every entity's media. A display_name names a person
+// and is personal data: erasure of person:<n> (D-098) removes it.
+message FaceAction {
+  string event_id = 1;
+  // A UUID made by the client: the idempotency key (a replay changes
+  // nothing).
+  string action_id = 2;
+  FaceActionType action = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  // The client's opaque user ID; never a name or an e-mail address.
+  string actor_user_id = 5;
+  ActorRole actor_role = 6;
+  // The organisation's ID, or "securebrand" for our admin and team.
+  string actor_entity_id = 7;
+  // portal or staff_console.
+  string surface = 8;
+  // The client build's commit.
+  string client_build = 9;
+
+  // What the action is on (see FaceActionType for which each needs).
+  repeated string face_ids = 10;
+  repeated string group_ids = 11;
+  string person_id = 12;
+  // Where a merge or a move goes.
+  string target_group_id = 13;
+  string target_person_id = 14;
+  // Where a moved face comes from.
+  string from_group_id = 15;
+  string from_person_id = 16;
+  // DEFINE: a UUID made by the client, which sb-analysis maps to the new
+  // person:<n>, and the person's name.
+  string person_ref = 17;
+  string display_name = 18;
+  // DEFINE by our team only: the public figure's own account, to seed from
+  // ("<platform>:account:<id>").
+  string seed_account_id = 19;
+  // ACCEPT and REJECT: sb-analysis's proposal, and an optional reason from
+  // a short list.
+  string proposal_id = 20;
+  string reason = 21;
+  // UNDO: the action undone (the same entity's, or any for our team).
+  string undone_action_id = 22;
+}
+
+enum FaceActionType {
+  FACE_ACTION_TYPE_UNSPECIFIED = 0;
+  // One face (face_ids) or one group (group_ids) to person_id.
+  FACE_ACTION_TYPE_LINK = 1;
+  // Faces or one group as a new person: person_ref and display_name.
+  FACE_ACTION_TYPE_DEFINE = 2;
+  // group_ids into target_group_id.
+  FACE_ACTION_TYPE_MERGE_GROUPS = 3;
+  // person_id into target_person_id (our team only).
+  FACE_ACTION_TYPE_MERGE_PERSONS = 4;
+  // One face from from_group_id or from_person_id to target_group_id or
+  // target_person_id; with neither target, into a new unknown group.
+  FACE_ACTION_TYPE_MOVE = 5;
+  // face_ids are not faces.
+  FACE_ACTION_TYPE_NOT_A_FACE = 6;
+  // One face or one group from person_id.
+  FACE_ACTION_TYPE_UNLINK = 7;
+  FACE_ACTION_TYPE_ACCEPT = 8;
+  FACE_ACTION_TYPE_REJECT = 9;
+  FACE_ACTION_TYPE_UNDO = 10;
+}
+
+enum ActorRole {
+  ACTOR_ROLE_UNSPECIFIED = 0;
+  ACTOR_ROLE_ORG_MEMBER = 1;
+  ACTOR_ROLE_ORG_ADMIN = 2;
+  ACTOR_ROLE_STAFF_ADMIN = 3;
+  ACTOR_ROLE_STAFF_TEAM = 4;
+}

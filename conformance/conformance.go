@@ -24,6 +24,7 @@ import (
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
 	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
+	portalv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1"
 )
 
 // Registry is the parsed registry/platforms.yaml.
@@ -1051,5 +1052,128 @@ func Person(m *analysisv1.Person, opt Options) error {
 		p.addf("version must be positive")
 	}
 	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+var uuidRE = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// StaffEntity is FaceAction.actor_entity_id for our admin and team.
+const StaffEntity = "securebrand"
+
+// FaceAction checks a portal.face_actions.v1 record. Since v1.9.0.
+func FaceAction(m *portalv1.FaceAction, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want a lower-case UUID", m.GetActionId())
+	}
+	if m.GetOccurredAt() == nil {
+		p.addf("occurred_at missing")
+	}
+	if u := m.GetActorUserId(); u == "" || strings.Contains(u, "@") {
+		p.addf("actor_user_id must be the opaque user ID, never empty or an e-mail address")
+	}
+	staff := false
+	switch m.GetActorRole() {
+	case portalv1.ActorRole_ACTOR_ROLE_UNSPECIFIED:
+		p.addf("actor_role unspecified")
+	case portalv1.ActorRole_ACTOR_ROLE_STAFF_ADMIN, portalv1.ActorRole_ACTOR_ROLE_STAFF_TEAM:
+		staff = true
+	}
+	if e := m.GetActorEntityId(); e == "" || (e == StaffEntity) != staff {
+		p.addf("actor_entity_id %q: %q for our admin and team, the organisation's ID otherwise", e, StaffEntity)
+	}
+	if s := m.GetSurface(); s != "portal" && s != "staff_console" {
+		p.addf("surface %q: want portal or staff_console", s)
+	}
+	if m.GetClientBuild() == "" {
+		p.addf("client_build empty")
+	}
+	for _, f := range m.GetFaceIds() {
+		if !faceRE.MatchString(f) {
+			p.addf("face_ids: %q is not face:<n>", f)
+		}
+	}
+	for _, g := range m.GetGroupIds() {
+		if !groupRE.MatchString(g) {
+			p.addf("group_ids: %q is not fg:<N>", g)
+		}
+	}
+	for field, g := range map[string]string{"target_group_id": m.GetTargetGroupId(), "from_group_id": m.GetFromGroupId()} {
+		if g != "" && !groupRE.MatchString(g) {
+			p.addf("%s %q is not fg:<N>", field, g)
+		}
+	}
+	for field, v := range map[string]string{"person_id": m.GetPersonId(), "target_person_id": m.GetTargetPersonId(), "from_person_id": m.GetFromPersonId()} {
+		if v != "" && !personRE.MatchString(v) {
+			p.addf("%s %q is not person:<n>", field, v)
+		}
+	}
+	faces, groups := len(m.GetFaceIds()), len(m.GetGroupIds())
+	oneFaceOrGroup := (faces == 1) != (groups == 1) && faces+groups == 1
+	switch m.GetAction() {
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_UNSPECIFIED:
+		p.addf("action unspecified")
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_LINK, portalv1.FaceActionType_FACE_ACTION_TYPE_UNLINK:
+		if !oneFaceOrGroup || m.GetPersonId() == "" {
+			p.addf("%s needs one face or one group, and person_id", m.GetAction())
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_DEFINE:
+		if (faces > 0) == (groups > 0) || groups > 1 {
+			p.addf("DEFINE needs faces or one group")
+		}
+		if !uuidRE.MatchString(m.GetPersonRef()) || strings.TrimSpace(m.GetDisplayName()) == "" {
+			p.addf("DEFINE needs person_ref (a UUID) and display_name")
+		}
+		if a := m.GetSeedAccountId(); a != "" {
+			if !staff {
+				p.addf("only our admin and team seed from an account")
+			}
+			if checkID(&p, r, "seed_account_id", a, "", opt) != "account" {
+				p.addf("seed_account_id %q is not an account", a)
+			}
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_GROUPS:
+		if groups == 0 || m.GetTargetGroupId() == "" {
+			p.addf("MERGE_GROUPS needs group_ids and target_group_id")
+		}
+		for _, g := range m.GetGroupIds() {
+			if g == m.GetTargetGroupId() {
+				p.addf("MERGE_GROUPS: %s is both a source and the target", g)
+			}
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS:
+		if !staff {
+			p.addf("only our admin and team merge people")
+		}
+		if m.GetPersonId() == "" || m.GetTargetPersonId() == "" || m.GetPersonId() == m.GetTargetPersonId() {
+			p.addf("MERGE_PERSONS needs person_id and a different target_person_id")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MOVE:
+		if faces != 1 || (m.GetFromGroupId() == "") == (m.GetFromPersonId() == "") {
+			p.addf("MOVE needs one face and one of from_group_id or from_person_id")
+		}
+		if m.GetTargetGroupId() != "" && m.GetTargetPersonId() != "" {
+			p.addf("MOVE takes one target at most")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_NOT_A_FACE:
+		if faces == 0 {
+			p.addf("NOT_A_FACE needs face_ids")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_ACCEPT, portalv1.FaceActionType_FACE_ACTION_TYPE_REJECT:
+		if m.GetProposalId() == "" {
+			p.addf("%s needs proposal_id", m.GetAction())
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_UNDO:
+		if !uuidRE.MatchString(m.GetUndoneActionId()) || m.GetUndoneActionId() == m.GetActionId() {
+			p.addf("UNDO needs undone_action_id, another action's UUID")
+		}
+	}
 	return p.Err()
 }
