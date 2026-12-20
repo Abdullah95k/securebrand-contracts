@@ -177,6 +177,31 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"score without provenance", "candidate_score.fb.json", "provenance needs", func(m proto.Message) {
 			m.(*analysisv1.CandidateScore).Provenance = nil
 		}},
+		{"unknown band", "candidate_score.fb.json", "want high, medium, low", func(m proto.Message) {
+			m.(*analysisv1.CandidateScore).Band = "top"
+		}},
+		{"topic match without its method", "candidate_score.fb.json", "matched_by \"\"", func(m proto.Message) {
+			m.(*analysisv1.CandidateScore).TopicMatches[0].MatchedBy = ""
+		}},
+		{"unknown score input", "candidate_score.fb.json", "want name, bio", func(m proto.Message) {
+			x := m.(*analysisv1.CandidateScore)
+			x.Inputs = append(x.Inputs, "phone")
+		}},
+		{"topic match score above 1", "item_analysis.fb.json", "outside 0 to 1", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).TopicMatches[0].Score = 1.5
+		}},
+		{"mention score without its method", "item_analysis.fb.json", "without matched_by", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).Entities[0].MatchedBy = ""
+		}},
+		{"media author on a post ID", "media_analysis.tt.json", "author_id kind", func(m proto.Message) {
+			m.(*analysisv1.MediaAnalysis).AuthorId = "tt:post:7400000000000000001"
+		}},
+		{"variant in an unknown script", "keyword_variants.json", "want arabic, latin", func(m proto.Message) {
+			m.(*analysisv1.KeywordVariants).Variants[0].Script = "cyrillic"
+		}},
+		{"variant confidence above 1", "keyword_variants.json", "confidence", func(m proto.Message) {
+			m.(*analysisv1.KeywordVariants).Variants[0].Confidence = 2
+		}},
 		{"keyword ID not in KeywordID's form", "candidate.yt-to-fb.json", "not contracts.KeywordID's form", func(m proto.Message) {
 			c := m.(*discoveryv1.Candidate)
 			c.Evidence = append(c.Evidence, &discoveryv1.Evidence{KeywordId: "Baghdad"})

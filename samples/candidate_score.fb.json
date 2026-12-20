@@ -5,5 +5,8 @@
   "relevance": {"relevant": true, "score": 0.82, "matched_keyword_ids": ["electricity:ar:الکهربا"], "matched_rules": ["lang-ar", "place-basra", "dialect-iq"]},
   "topics": ["services.electricity", "services.telecom"],
   "scored_at": "2026-12-20T09:05:00Z",
+  "candidate_event_id": "evt-yts-cand-0001", "band": "high",
+  "topic_matches": [{"topic_id": "services.electricity", "score": 0.84, "matched_by": "embedding"}, {"topic_id": "services.telecom", "score": 0.61, "matched_by": "embedding"}],
+  "matched_entity_ids": ["ent-fake-brand"], "inputs": ["name", "bio", "evidence"],
   "provenance": {"producer": "sb-analysis", "producer_version": "0.0.0-sample", "route": "candidate_score", "analyzed_at": "2026-12-20T09:05:00Z", "analysis_version": 1}
 }
