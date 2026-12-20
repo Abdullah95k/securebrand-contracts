@@ -11,8 +11,8 @@ syntax = "proto3";
 // network signals (who comments where, who follows whom) can. Signals carry
 // no text: never the bio, address, phone number or post that gave them.
 //
-// After an account's erasure (D-098) its AccountLocation is deleted: a
-// tombstone on analysis.account_location.v1, and the writer's erasure.
+// After an account's erasure (D-098) its AccountLocation and AudienceMix are
+// deleted: a tombstone on each topic, and the writer's erasure.
 
 package securebrand.analysis.v1;
 
@@ -34,7 +34,8 @@ message AccountLocation {
   string country_code = 5;
   // ISO 3166-2 ("IQ-BG", "IQ-AR") when known; it starts with country_code.
   string subdivision_code = 6;
-  // A city, only from a stated signal.
+  // A city, only from a stated signal, as the places list's standard English
+  // name ("Baghdad", "Erbil"); never the account's own text.
   string city = 7;
   // How sure the estimate is, 0 to 1.
   float confidence = 8;
@@ -52,7 +53,8 @@ enum LocationBasis {
   LOCATION_BASIS_UNSPECIFIED = 0;
   // At least one stated signal gives the country.
   LOCATION_BASIS_STATED = 1;
-  // No stated signal; a network signal gives it, with supporting signals.
+  // No stated signal at all (stated decides when present); a network signal
+  // gives it, with supporting signals.
   LOCATION_BASIS_ESTIMATED = 2;
   // Not enough to say; country_code is empty.
   LOCATION_BASIS_UNKNOWN = 3;
@@ -105,7 +107,9 @@ enum LocationSignalKind {
 // AudienceMix is who comments on an account's posts, as shares of its
 // commenters (owner D-101, signal 13; topic analysis.audience_mix.v1,
 // compacted, key: the account ID). Counts only: no commenter is named, and a
-// value with fewer than 5 commenters is counted in "other".
+// value with fewer than 5 commenters is counted in "other". Each commenter
+// counts once in each list: by their country, and by the language most of
+// their comments in the window are in.
 message AudienceMix {
   string event_id = 1;
   string platform = 2;
@@ -125,8 +129,8 @@ message AudienceMix {
   // Commenters with a known language; the shares in languages are of these.
   int64 commenters_with_language = 10;
   // By what they write in: an Arabic dialect (iraqi, gulf, levantine,
-  // egyptian, msa, other_arabic), another language (ISO 639: ckb, kmr, en,
-  // tr, fa...) or "other".
+  // egyptian, msa, other_arabic), another language (a 2 or 3 letter ISO 639
+  // code: ckb, kmr, en, tr, fa...) or "other".
   repeated AudienceShare languages = 11;
   google.protobuf.Timestamp computed_at = 12;
   string account_handle = 13;

@@ -9,7 +9,7 @@ Additive. Where accounts and audiences are from (owner D-101, 20 Dec).
 - New topic `content.follow.v1` with `Follow` in `proto/securebrand/content/v1/follow.proto`: one person on a monitored account's followers or following list, keyed by the monitored account's ID (`Envelope.kind` "follow", `Envelope.id` that account). TikTok only today. New message kind `follow` in registry/platforms.yaml.
 - New compacted topic `analysis.account_location.v1` with `AccountLocation` in `proto/securebrand/analysis/v1/location.proto`, keyed by the account ID: the country (and, when known, ISO 3166-2 subdivision; a city only from a stated signal), whether it is stated or estimated, a confidence, and the signals behind it. Signals carry no text. A tombstone follows the account's erasure.
 - New compacted topic `analysis.audience_mix.v1` with `AudienceMix`, keyed by the account ID: who comments on an account's posts over a window, as shares by country and by dialect or language. No commenter is named; a value with fewer than 5 commenters goes in "other".
-- Conformance: `Follow`, `AccountLocation` (supporting signals never place an account alone: a stated basis needs a stated signal, an estimated one a network signal), `AudienceMix`, with samples.
+- Conformance: `Follow`, `AccountLocation` (supporting signals never place an account alone: a stated basis needs a stated signal, an estimated one a network signal and no stated signal at all), `AudienceMix` (languages from a fixed list or ISO 639), with samples. Reviewed by the analysis session.
 
 ## v1.11.0, 20 December 2026
 

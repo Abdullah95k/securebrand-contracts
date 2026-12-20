@@ -15,8 +15,8 @@
 // network signals (who comments where, who follows whom) can. Signals carry
 // no text: never the bio, address, phone number or post that gave them.
 //
-// After an account's erasure (D-098) its AccountLocation is deleted: a
-// tombstone on analysis.account_location.v1, and the writer's erasure.
+// After an account's erasure (D-098) its AccountLocation and AudienceMix are
+// deleted: a tombstone on each topic, and the writer's erasure.
 
 package analysisv1
 
@@ -42,7 +42,8 @@ const (
 	LocationBasis_LOCATION_BASIS_UNSPECIFIED LocationBasis = 0
 	// At least one stated signal gives the country.
 	LocationBasis_LOCATION_BASIS_STATED LocationBasis = 1
-	// No stated signal; a network signal gives it, with supporting signals.
+	// No stated signal at all (stated decides when present); a network signal
+	// gives it, with supporting signals.
 	LocationBasis_LOCATION_BASIS_ESTIMATED LocationBasis = 2
 	// Not enough to say; country_code is empty.
 	LocationBasis_LOCATION_BASIS_UNKNOWN LocationBasis = 3
@@ -201,7 +202,8 @@ type AccountLocation struct {
 	CountryCode string `protobuf:"bytes,5,opt,name=country_code,json=countryCode,proto3" json:"country_code,omitempty"`
 	// ISO 3166-2 ("IQ-BG", "IQ-AR") when known; it starts with country_code.
 	SubdivisionCode string `protobuf:"bytes,6,opt,name=subdivision_code,json=subdivisionCode,proto3" json:"subdivision_code,omitempty"`
-	// A city, only from a stated signal.
+	// A city, only from a stated signal, as the places list's standard English
+	// name ("Baghdad", "Erbil"); never the account's own text.
 	City string `protobuf:"bytes,7,opt,name=city,proto3" json:"city,omitempty"`
 	// How sure the estimate is, 0 to 1.
 	Confidence float32                `protobuf:"fixed32,8,opt,name=confidence,proto3" json:"confidence,omitempty"`
@@ -421,7 +423,9 @@ func (x *LocationSignal) GetWeight() float32 {
 // AudienceMix is who comments on an account's posts, as shares of its
 // commenters (owner D-101, signal 13; topic analysis.audience_mix.v1,
 // compacted, key: the account ID). Counts only: no commenter is named, and a
-// value with fewer than 5 commenters is counted in "other".
+// value with fewer than 5 commenters is counted in "other". Each commenter
+// counts once in each list: by their country, and by the language most of
+// their comments in the window are in.
 type AudienceMix struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -445,8 +449,8 @@ type AudienceMix struct {
 	// Commenters with a known language; the shares in languages are of these.
 	CommentersWithLanguage int64 `protobuf:"varint,10,opt,name=commenters_with_language,json=commentersWithLanguage,proto3" json:"commenters_with_language,omitempty"`
 	// By what they write in: an Arabic dialect (iraqi, gulf, levantine,
-	// egyptian, msa, other_arabic), another language (ISO 639: ckb, kmr, en,
-	// tr, fa...) or "other".
+	// egyptian, msa, other_arabic), another language (a 2 or 3 letter ISO 639
+	// code: ckb, kmr, en, tr, fa...) or "other".
 	Languages     []*AudienceShare       `protobuf:"bytes,11,rep,name=languages,proto3" json:"languages,omitempty"`
 	ComputedAt    *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=computed_at,json=computedAt,proto3" json:"computed_at,omitempty"`
 	AccountHandle string                 `protobuf:"bytes,13,opt,name=account_handle,json=accountHandle,proto3" json:"account_handle,omitempty"`

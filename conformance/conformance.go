@@ -1397,7 +1397,10 @@ func Follow(m *contentv1.Follow, opt Options) error {
 	return p.Err()
 }
 
+var audienceDialects = map[string]bool{"iraqi": true, "gulf": true, "levantine": true, "egyptian": true, "msa": true, "other_arabic": true, "other": true}
+
 var (
+	iso639RE      = regexp.MustCompile(`^[a-z]{2,3}$`)
 	countryRE     = regexp.MustCompile(`^[A-Z]{2}$`)
 	subdivisionRE = regexp.MustCompile(`^[A-Z]{2}-[A-Z0-9]{1,3}$`)
 )
@@ -1481,6 +1484,12 @@ func AccountLocation(m *analysisv1.AccountLocation, opt Options) error {
 			p.addf("a stated basis needs a stated signal for %q", c)
 		}
 		if m.GetBasis() == analysisv1.LocationBasis_LOCATION_BASIS_ESTIMATED {
+			for _, s := range m.GetSignals() {
+				if locationStated[s.GetKind()] {
+					p.addf("an estimated basis has no stated signal: stated decides when present")
+					break
+				}
+			}
 			if !network {
 				p.addf("an estimated basis needs a network signal for %q: supporting signals never place an account alone", c)
 			}
@@ -1538,6 +1547,9 @@ func AudienceMix(m *analysisv1.AudienceMix, opt Options) error {
 			seen[s.GetValue()] = true
 			if field == "countries" && s.GetValue() != "other" && !countryRE.MatchString(s.GetValue()) {
 				p.addf("%s value %q: want ISO 3166-1 alpha-2 or other", f, s.GetValue())
+			}
+			if field == "languages" && !audienceDialects[s.GetValue()] && !iso639RE.MatchString(s.GetValue()) {
+				p.addf("%s value %q: want iraqi, gulf, levantine, egyptian, msa, other_arabic, an ISO 639 code or other", f, s.GetValue())
 			}
 			if s.GetValue() != "other" && s.GetCommenters() < 5 {
 				p.addf("%s has %d commenters: fewer than 5 go in other", f, s.GetCommenters())

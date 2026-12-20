@@ -426,6 +426,13 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"audience share of 3 commenters", "audience_mix.fb.json", "fewer than 5 go in other", func(m proto.Message) {
 			m.(*analysisv1.AudienceMix).Countries[1].Commenters = 3
 		}},
+		{"estimate with a stated signal", "account_location.tt.json", "an estimated basis has no stated signal", func(m proto.Message) {
+			l := m.(*analysisv1.AccountLocation)
+			l.Signals = append(l.Signals, &analysisv1.LocationSignal{Kind: analysisv1.LocationSignalKind_LOCATION_SIGNAL_KIND_BIO, CountryCode: "TR", Count: 1, Weight: 0.1})
+		}},
+		{"audience language not on the list", "audience_mix.fb.json", "want iraqi, gulf", func(m proto.Message) {
+			m.(*analysisv1.AudienceMix).Languages[0].Value = "Iraqi Arabic"
+		}},
 		{"audience shares over 1", "audience_mix.fb.json", "more than 1", func(m proto.Message) {
 			m.(*analysisv1.AudienceMix).Languages[0].Share = 0.9
 		}},
