@@ -520,6 +520,9 @@ func ItemAnalysis(m *analysisv1.ItemAnalysis, opt Options) error {
 	}
 	checkMentions(&p, m.GetEntities())
 	checkTopicMatches(&p, "topic_matches", m.GetTopicMatches())
+	if r := m.GetReadReason(); !readReasons[r] {
+		p.addf("read_reason %q, want post, brand, top, sample or hot", r)
+	}
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
@@ -762,6 +765,7 @@ var (
 	scripts     = map[string]bool{"": true, "arabic": true, "latin": true}
 	bands       = map[string]bool{"": true, "high": true, "medium": true, "low": true}
 	scoreInputs = map[string]bool{"name": true, "bio": true, "evidence": true, "posts": true}
+	readReasons = map[string]bool{"": true, "post": true, "brand": true, "top": true, "sample": true, "hot": true}
 )
 
 // checkMentions checks the v1.4.0 match fields of entity mentions: both are

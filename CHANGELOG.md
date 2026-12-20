@@ -2,6 +2,13 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.6.0, 20 December 2026
+
+Additions only; every v1.5.0 record is still valid. The analysis session's proposal for the owner's "read the loud comments" (D-093): the AI always reads the top comments of each post and every comment that names a tracked entity, then samples the rest.
+
+- `ItemAnalysis.read_reason` (39): why the item was read: `post`, `brand`, `top`, `sample` or `hot`. Empty for items read before v1.6.0.
+- Conformance accepts an empty reason or one of those five.
+
 ## v1.5.0, 20 December 2026
 
 Helpers only; no schema change. The analysis session found that "without a group, the term is its own group" (v1.4.0) gives an invalid `KeywordID` for any term that isn't one ASCII word, which is most of the Arabic and Kurdish list.
