@@ -351,8 +351,11 @@ message CandidateScore {
 // tombstone when the term stops being active: expired (45 days with no new
 // matched item), blocked, rejected at its recheck, or moved to another
 // group. There is no cap per group (owner D-095); an emergency cap, if one
-// is ever set, also ends terms. The owner's list and its variants are not
-// here.
+// is ever set, also ends terms. Just before its tombstone, a term goes out
+// once more with pinned false and expires_at equal to decided_at (the time
+// it ended), so a reader that drops tombstones still sees it end: a term is
+// live while expires_at is unset (pinned) or in the future. The owner's list
+// and its variants are not here.
 // Collectors search and match with it like a variant, at lower trust.
 // Since v1.7.0.
 message DiscoveredKeyword {
@@ -397,7 +400,9 @@ enum DiscoverySource {
   DISCOVERY_SOURCE_PHRASE = 2;
   DISCOVERY_SOURCE_RISING = 3;
   DISCOVERY_SOURCE_ENTITY = 4;
-  // Added by a person, not found.
+  // Added by a person, not found. Only while pinned: once unpinned, a term a
+  // pin added takes its source from its form (ENTITY with an entity, HASHTAG
+  // for a # term, otherwise PHRASE).
   DISCOVERY_SOURCE_PINNED = 5;
 }
 

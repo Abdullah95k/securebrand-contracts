@@ -2,6 +2,13 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.7.2, 20 December 2026
+
+Comments only; no field or type changes, so the wire format and every registered schema are the same as v1.7.0. Agreed with the analysis session so that readers that drop tombstones, such as the platform's ClickHouse writer, see a term end.
+
+- `DiscoveredKeyword`: just before its tombstone, a term goes out once more with `pinned` false and `expires_at` equal to `decided_at`, the time it ended. A term is live while `expires_at` is unset (pinned) or in the future.
+- `DISCOVERY_SOURCE_PINNED` only while pinned. Once unpinned, a term a pin added takes its source from its form: entity, hashtag or phrase.
+
 ## v1.7.1, 20 December 2026
 
 Comments only; no field or type changes, so the wire format and every registered schema are the same as v1.7.0. The owner's D-095 (no cap per group, 5 matched items in total with no window, 45-day expiry) made two v1.7.0 comments out of date.
