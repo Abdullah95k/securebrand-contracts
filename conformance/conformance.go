@@ -1054,6 +1054,20 @@ func Person(m *analysisv1.Person, opt Options) error {
 	if m.GetDefinedByEntityId() == StaffEntity {
 		p.addf("defined_by_entity_id is for a client entity; empty when our team defined the person")
 	}
+	if r := m.GetPersonRef(); r != "" && !uuidRE.MatchString(r) {
+		p.addf("person_ref %q: want a lowercase UUID", r)
+	}
+	if t := m.GetMergedInto(); t != "" {
+		switch {
+		case !personRE.MatchString(t):
+			p.addf("merged_into %q: want person:<n>", t)
+		case t == m.GetPersonId():
+			p.addf("merged_into is the person itself")
+		}
+		if m.GetWithdrawnAt() == nil {
+			p.addf("merged_into needs withdrawn_at")
+		}
+	}
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }

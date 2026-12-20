@@ -2,6 +2,14 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.11.0, 20 December 2026
+
+Additive. Two fields on `Person` for the portal's face actions (REQ-028, F5), asked for by the analysis session.
+
+- `person_ref` (12): the UUID of the portal's DEFINE that created the person, so the portal finds which `person:<n>` its request became.
+- `merged_into` (13): set with `withdrawn_at` when MERGE_PERSONS merged the person into another; readers send links to that person. An UNDO clears both.
+- Conformance: `person_ref` is a lowercase UUID; `merged_into` is another `person:<n>` and needs `withdrawn_at`.
+
 ## v1.10.0, 20 December 2026
 
 Additive. The portal's keywords page (owner, client CD-126; D-094, D-095, REQ-027).
