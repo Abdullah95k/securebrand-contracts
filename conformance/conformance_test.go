@@ -47,6 +47,7 @@ var check = map[string]struct {
 	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
 	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
 	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
+	"face_proposal":      {func() proto.Message { return &analysisv1.FaceProposal{} }, func(m proto.Message, o Options) error { return FaceProposal(m.(*analysisv1.FaceProposal), o) }},
 	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
 }
 
@@ -333,6 +334,25 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"person without a name", "person.json", "name empty", func(m proto.Message) {
 			m.(*analysisv1.Person).Name = " "
+		}},
+		{"person defined by our team marked as an entity's", "person.json", "for a client entity", func(m proto.Message) {
+			m.(*analysisv1.Person).DefinedByEntityId = "securebrand"
+		}},
+		{"confirm link without its entity", "face_proposal.json", "a client entity on CONFIRM_LINK", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).LinkEntityId = ""
+		}},
+		{"confirm link of a face and a group", "face_proposal.json", "a face or a group, and person_id", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).FaceId = "face:9"
+		}},
+		{"merge into itself", "face_proposal.json", "a different into_group_id", func(m proto.Message) {
+			a := m.(*analysisv1.FaceProposal)
+			a.Kind, a.LinkEntityId, a.IntoGroupId = analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_MERGE, "", a.GetGroupId()
+		}},
+		{"open proposal with a decision time", "face_proposal.json", "decided_at is set exactly", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).DecidedAt = m.(*analysisv1.FaceProposal).GetCreatedAt()
+		}},
+		{"bad proposal id", "face_proposal.json", "want prop:<n>", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).ProposalId = "17"
 		}},
 		{"face action by e-mail", "face_action.link.json", "never empty or an e-mail", func(m proto.Message) {
 			m.(*portalv1.FaceAction).ActorUserId = "someone@example.com"

@@ -69,7 +69,8 @@ message MediaFaces {
 message Face {
   // "face:<n>".
   string face_id = 1;
-  // The frame's number (0 for an image) and its time in a video.
+  // The frame's 0-based index among the frames checked (so below
+  // MediaFaces.frames; 0 for an image), and its time in a video.
   uint32 frame = 2;
   uint32 frame_ms = 3;
   // The box as fractions of the image, 0 to 1.
@@ -101,6 +102,10 @@ message FaceSkips {
   uint32 blurred = 2;
   uint32 turned = 3;
   uint32 over_limit = 4;
+  // Marked "not a face" by our team or an entity user: dropped from faces.
+  uint32 not_face = 5;
+  // The same face found again in another frame of the same video.
+  uint32 duplicate = 6;
 }
 
 enum FaceMatch {
@@ -185,4 +190,61 @@ message Person {
   // Set when the person was withdrawn (an undone definition): readers hide
   // the person.
   google.protobuf.Timestamp withdrawn_at = 10;
+  // The client entity whose user defined the person, until our team
+  // confirms it (then empty; always empty for a person our team defined).
+  // Readers show such a person to that entity and our team only.
+  string defined_by_entity_id = 11;
+}
+
+// FaceProposal: something sb-analysis suggests and only a person decides
+// (topic analysis.face_proposals.v1, compacted, key: the proposal ID). The
+// portal accepts or rejects it with portal.face_actions.v1 ACCEPT or REJECT
+// and the proposal ID. Since v1.9.0.
+message FaceProposal {
+  string event_id = 1;
+  // "prop:<n>".
+  string proposal_id = 2;
+  FaceProposalKind kind = 3;
+  FaceProposalState state = 4;
+  // Targets, by kind: MERGE group_id into into_group_id; POSSIBLE_MATCH and
+  // CONFIRM_LINK a face or a group with person_id; SEED account_id, with
+  // person_id when it adds to a known person.
+  string group_id = 5;
+  string into_group_id = 6;
+  string face_id = 7;
+  string person_id = 8;
+  string account_id = 9;
+  // How sure the suggestion is, 0 to 1; 0 for CONFIRM_LINK.
+  float score = 10;
+  // CONFIRM_LINK only: the client entity whose user made the link.
+  string link_entity_id = 11;
+  google.protobuf.Timestamp created_at = 12;
+  // Set once accepted or rejected.
+  google.protobuf.Timestamp decided_at = 13;
+  // The portal.face_actions.v1 action that decided it, if any.
+  string decided_by_action_id = 14;
+  Provenance provenance = 15;
+  // Grows by one with each change; keep the highest.
+  uint32 version = 16;
+}
+
+enum FaceProposalKind {
+  FACE_PROPOSAL_KIND_UNSPECIFIED = 0;
+  // Two groups look like the same person.
+  FACE_PROPOSAL_KIND_MERGE = 1;
+  // A face or group looks like a known person.
+  FACE_PROPOSAL_KIND_POSSIBLE_MATCH = 2;
+  // An account's profile pictures could seed a person.
+  FACE_PROPOSAL_KIND_SEED = 3;
+  // An entity user's link, waiting for our team.
+  FACE_PROPOSAL_KIND_CONFIRM_LINK = 4;
+}
+
+enum FaceProposalState {
+  FACE_PROPOSAL_STATE_UNSPECIFIED = 0;
+  FACE_PROPOSAL_STATE_OPEN = 1;
+  FACE_PROPOSAL_STATE_ACCEPTED = 2;
+  FACE_PROPOSAL_STATE_REJECTED = 3;
+  // No longer applies (a target merged, moved or was erased).
+  FACE_PROPOSAL_STATE_STALE = 4;
 }

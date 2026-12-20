@@ -4,8 +4,8 @@
   "owner_id": "tt:post:7400000000000000001", "owner_kind": "post",
   "account_id": "tt:account:7000000000000000001",
   "type": "MEDIA_TYPE_VIDEO", "role": "MEDIA_ROLE_CONTENT",
-  "frames": 12, "faces_found": 5,
-  "skipped": {"small": 2, "blurred": 1},
+  "frames": 12, "faces_found": 6,
+  "skipped": {"small": 2, "blurred": 1, "not_face": 1},
   "faces": [
     {"face_id": "face:101", "frame": 3, "frame_ms": 4500,
      "left": 0.31, "top": 0.12, "width": 0.18, "height": 0.27,

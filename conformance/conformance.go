@@ -1051,6 +1051,85 @@ func Person(m *analysisv1.Person, opt Options) error {
 	if m.GetVersion() == 0 {
 		p.addf("version must be positive")
 	}
+	if m.GetDefinedByEntityId() == StaffEntity {
+		p.addf("defined_by_entity_id is for a client entity; empty when our team defined the person")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+var proposalRE = regexp.MustCompile(`^prop:[1-9][0-9]*$`)
+
+// FaceProposal checks an analysis.face_proposals.v1 record. Since v1.9.0.
+func FaceProposal(m *analysisv1.FaceProposal, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !proposalRE.MatchString(m.GetProposalId()) {
+		p.addf("proposal_id %q: want prop:<n>", m.GetProposalId())
+	}
+	for field, v := range map[string]string{"group_id": m.GetGroupId(), "into_group_id": m.GetIntoGroupId()} {
+		if v != "" && !groupRE.MatchString(v) {
+			p.addf("%s %q is not fg:<N>", field, v)
+		}
+	}
+	if f := m.GetFaceId(); f != "" && !faceRE.MatchString(f) {
+		p.addf("face_id %q is not face:<n>", f)
+	}
+	if v := m.GetPersonId(); v != "" && !personRE.MatchString(v) {
+		p.addf("person_id %q is not person:<n>", v)
+	}
+	if a := m.GetAccountId(); a != "" && checkID(&p, r, "account_id", a, "", opt) != "account" {
+		p.addf("account_id %q is not an account", a)
+	}
+	if !in01(m.GetScore()) {
+		p.addf("score %v outside 0-1", m.GetScore())
+	}
+	oneTarget := (m.GetFaceId() == "") != (m.GetGroupId() == "")
+	switch m.GetKind() {
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_UNSPECIFIED:
+		p.addf("kind unspecified")
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_MERGE:
+		if m.GetGroupId() == "" || m.GetIntoGroupId() == "" || m.GetGroupId() == m.GetIntoGroupId() {
+			p.addf("MERGE needs group_id and a different into_group_id")
+		}
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_POSSIBLE_MATCH, analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_CONFIRM_LINK:
+		if !oneTarget || m.GetPersonId() == "" {
+			p.addf("%s needs a face or a group, and person_id", m.GetKind())
+		}
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_SEED:
+		if m.GetAccountId() == "" {
+			p.addf("SEED needs account_id")
+		}
+	}
+	confirm := m.GetKind() == analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_CONFIRM_LINK
+	if e := m.GetLinkEntityId(); confirm == (e == "") || e == StaffEntity {
+		p.addf("link_entity_id: a client entity on CONFIRM_LINK, empty otherwise")
+	}
+	decided := false
+	switch m.GetState() {
+	case analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_UNSPECIFIED:
+		p.addf("state unspecified")
+	case analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_ACCEPTED, analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_REJECTED:
+		decided = true
+	}
+	if decided != (m.GetDecidedAt() != nil) {
+		p.addf("decided_at is set exactly when accepted or rejected")
+	}
+	if a := m.GetDecidedByActionId(); a != "" && (!decided || !uuidRE.MatchString(a)) {
+		p.addf("decided_by_action_id %q: a face action's UUID, once decided", a)
+	}
+	if m.GetCreatedAt() == nil {
+		p.addf("created_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }

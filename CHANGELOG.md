@@ -13,7 +13,9 @@ Additions only; every v1.8.0 record is still valid. Faces (owner D-095 and D-097
 - Vectors and crop bytes never go on Kafka; proposals and actions stay in sb-analysis.
 - `LinkReview` and `link_entity_id` on `Face` and `FaceGroup`: a client entity's user may link faces in media from the sources it monitors. The link is `PENDING` and shown to that entity only until our team confirms it (`CONFIRMED`, used for matching) or rejects it (`REJECTED`, still shown to that entity, marked as not confirmed by SecureBrand).
 - Erasure: an erased account's profile pictures get a tombstone on `analysis.media_faces.v1`; its other media keep their faces under the replacement ID.
-- New compacted topic `portal.face_actions.v1` from the client service, keyed by the action ID, with `FaceAction` in `proto/securebrand/portal/v1/face_actions.proto`: link, define, merge groups, merge people, move, not a face, unlink, accept, reject and undo. sb-analysis consumes it. Only our admin and team merge people or seed a person from an account. The action ID is the idempotency key.
+- New compacted topic `analysis.face_proposals.v1`, keyed by the proposal ID (`prop:<n>`), with `FaceProposal`: merge, possible match, seed and confirm-link suggestions with their state. The portal decides them with `portal.face_actions.v1` ACCEPT or REJECT.
+- `Person.defined_by_entity_id`: the client entity whose user defined the person, until our team confirms it; readers show such a person to that entity and our team only. `FaceSkips.not_face` and `duplicate`. `Face.frame` is the 0-based index among the frames checked.
+- New topic `portal.face_actions.v1` from the client service, kept for good, keyed by the action ID, with `FaceAction` in `proto/securebrand/portal/v1/face_actions.proto`: link, define, merge groups, merge people, move, not a face, unlink, accept, reject and undo. sb-analysis consumes it. Only our admin and team merge people or seed a person from an account. The action ID is the idempotency key.
 - Conformance: `conformance.MediaFaces`, `FaceGroup`, `Person` and `FaceAction`, with samples.
 
 ## v1.8.0, 20 December 2026
