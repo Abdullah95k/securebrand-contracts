@@ -1,0 +1,16 @@
+{
+  "event_id": "evt-an-loc-0002", "platform": "tt",
+  "account_id": "tt:account:7000000000000000099",
+  "basis": "LOCATION_BASIS_ESTIMATED",
+  "country_code": "IQ",
+  "confidence": 0.7,
+  "signals": [
+    {"kind": "LOCATION_SIGNAL_KIND_FOLLOW_NETWORK", "country_code": "IQ", "count": 85, "weight": 0.5},
+    {"kind": "LOCATION_SIGNAL_KIND_COMMENT_NETWORK", "country_code": "IQ", "count": 14, "weight": 0.3},
+    {"kind": "LOCATION_SIGNAL_KIND_DIALECT", "country_code": "IQ", "count": 22, "weight": 0.15},
+    {"kind": "LOCATION_SIGNAL_KIND_PLACE_MENTIONS", "country_code": "TR", "count": 3, "weight": 0.05}
+  ],
+  "computed_at": "2026-12-20T22:00:00Z",
+  "account_handle": "fake_person_99", "account_name": "Example Person",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0", "analyzed_at": "2026-12-20T22:00:00Z", "analysis_version": 1, "purpose": "current"}
+}

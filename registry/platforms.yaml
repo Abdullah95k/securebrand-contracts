@@ -27,6 +27,7 @@ message_kinds:
   media: [media]
   audio: [audio]
   playlist: [playlist]
+  follow: [account]
   live_chat_message: [live_chat]
   transcript: [post]
 

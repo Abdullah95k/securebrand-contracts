@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package securebrand.content.v1;
+
+import "securebrand/content/v1/common.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/content/v1;contentv1";
+
+// Follow is one person on a monitored account's followers or following list,
+// as the list showed them (topic content.follow.v1, key: the monitored
+// account's ID). Envelope.kind is "follow" and Envelope.id is the monitored
+// account's ID; the link is (Envelope.id, direction, person.id). TikTok only
+// today: it is the one platform that shows these lists logged out. sb-analysis
+// reads it for where an account is from (owner D-101, signal 11). Since
+// v1.12.0.
+message Follow {
+  Envelope envelope = 1;
+  FollowDirection direction = 2;
+  // The person on the list. Needs an ID.
+  AccountRef person = 3;
+  // What the list showed of the person, when it showed it.
+  optional bool person_private = 4;
+  optional int64 person_posts = 5;
+  optional int64 person_followers = 6;
+  optional int64 person_following = 7;
+}
+
+// FollowDirection is which list the person is on.
+enum FollowDirection {
+  FOLLOW_DIRECTION_UNSPECIFIED = 0;
+  // The person follows the monitored account (its followers list).
+  FOLLOW_DIRECTION_FOLLOWER = 1;
+  // The monitored account follows the person (its following list).
+  FOLLOW_DIRECTION_FOLLOWING = 2;
+}
