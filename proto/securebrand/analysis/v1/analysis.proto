@@ -348,8 +348,11 @@ message CandidateScore {
 // DiscoveredKeyword is a search term analysis found in items matched to a
 // keyword group, and a model accepted (owner D-094, REQ-027). Topic
 // analysis.discovered_keywords.v1, compacted, keyed by keyword_id; a
-// tombstone when the term stops being active (expired, blocked, or out of
-// its group's top 20). The owner's list and its variants are not here.
+// tombstone when the term stops being active: expired (45 days with no new
+// matched item), blocked, rejected at its recheck, or moved to another
+// group. There is no cap per group (owner D-095); an emergency cap, if one
+// is ever set, also ends terms. The owner's list and its variants are not
+// here.
 // Collectors search and match with it like a variant, at lower trust.
 // Since v1.7.0.
 message DiscoveredKeyword {
@@ -373,7 +376,7 @@ message DiscoveredKeyword {
   float score = 9;
   // Also a common word or another name: match it only with other evidence.
   bool ambiguous = 10;
-  // Pinned by a person: no expiry, outside the cap.
+  // Pinned by a person: no expiry, outside any emergency cap.
   bool pinned = 11;
   google.protobuf.Timestamp first_seen_at = 12;
   google.protobuf.Timestamp last_matched_at = 13;
@@ -398,11 +401,14 @@ enum DiscoverySource {
   DISCOVERY_SOURCE_PINNED = 5;
 }
 
-// The counts behind a discovered term, over the last 7 days of matched
-// items. Since v1.7.0.
+// The counts behind a discovered term, all-time totals over every day it
+// was counted (owner D-095: 5 matched items in total, no window). Since
+// v1.7.0; v1.7.0's comment said 7 days.
 message DiscoveryEvidence {
   uint32 items = 1;
+  // The sum of each day's distinct authors.
   uint32 authors = 2;
+  // The sum of each day's distinct sources (accounts, pages, channels).
   uint32 sources = 3;
   // Today's count over its 7-day average (rising terms); 0 when unknown.
   float trend = 4;

@@ -1962,8 +1962,11 @@ func (x *CandidateScore) GetInputs() []string {
 // DiscoveredKeyword is a search term analysis found in items matched to a
 // keyword group, and a model accepted (owner D-094, REQ-027). Topic
 // analysis.discovered_keywords.v1, compacted, keyed by keyword_id; a
-// tombstone when the term stops being active (expired, blocked, or out of
-// its group's top 20). The owner's list and its variants are not here.
+// tombstone when the term stops being active: expired (45 days with no new
+// matched item), blocked, rejected at its recheck, or moved to another
+// group. There is no cap per group (owner D-095); an emergency cap, if one
+// is ever set, also ends terms. The owner's list and its variants are not
+// here.
 // Collectors search and match with it like a variant, at lower trust.
 // Since v1.7.0.
 type DiscoveredKeyword struct {
@@ -1991,7 +1994,7 @@ type DiscoveredKeyword struct {
 	Score float32 `protobuf:"fixed32,9,opt,name=score,proto3" json:"score,omitempty"`
 	// Also a common word or another name: match it only with other evidence.
 	Ambiguous bool `protobuf:"varint,10,opt,name=ambiguous,proto3" json:"ambiguous,omitempty"`
-	// Pinned by a person: no expiry, outside the cap.
+	// Pinned by a person: no expiry, outside any emergency cap.
 	Pinned        bool                   `protobuf:"varint,11,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	FirstSeenAt   *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=first_seen_at,json=firstSeenAt,proto3" json:"first_seen_at,omitempty"`
 	LastMatchedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=last_matched_at,json=lastMatchedAt,proto3" json:"last_matched_at,omitempty"`
@@ -2161,15 +2164,18 @@ func (x *DiscoveredKeyword) GetDecidedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// The counts behind a discovered term, over the last 7 days of matched
-// items. Since v1.7.0.
+// The counts behind a discovered term, all-time totals over every day it
+// was counted (owner D-095: 5 matched items in total, no window). Since
+// v1.7.0; v1.7.0's comment said 7 days.
 type DiscoveryEvidence struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Items   uint32 `protobuf:"varint,1,opt,name=items,proto3" json:"items,omitempty"`
+	Items uint32 `protobuf:"varint,1,opt,name=items,proto3" json:"items,omitempty"`
+	// The sum of each day's distinct authors.
 	Authors uint32 `protobuf:"varint,2,opt,name=authors,proto3" json:"authors,omitempty"`
+	// The sum of each day's distinct sources (accounts, pages, channels).
 	Sources uint32 `protobuf:"varint,3,opt,name=sources,proto3" json:"sources,omitempty"`
 	// Today's count over its 7-day average (rising terms); 0 when unknown.
 	Trend float32 `protobuf:"fixed32,4,opt,name=trend,proto3" json:"trend,omitempty"`

@@ -2,6 +2,13 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.7.1, 20 December 2026
+
+Comments only; no field or type changes, so the wire format and every registered schema are the same as v1.7.0. The owner's D-095 (no cap per group, 5 matched items in total with no window, 45-day expiry) made two v1.7.0 comments out of date.
+
+- `DiscoveredKeyword`: a tombstone now means the term expired (45 days with no new matched item), was blocked, was rejected at its recheck, or moved to another group. "Out of its group's top 20" no longer applies; an emergency cap, if one is ever set, would end terms too.
+- `DiscoveryEvidence`: `items`, `authors` and `sources` are all-time totals (authors and sources are sums of the daily distinct counts), not the last 7 days. `trend` is unchanged: today's count over the 7-day average.
+
 ## v1.7.0, 20 December 2026
 
 Additions only; every v1.6.0 record is still valid. The analysis session's design for the owner's "why isnt it dynamic and expandable as the platform might find new keywords during it work" (D-094, REQ-027).
