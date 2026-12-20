@@ -1,0 +1,27 @@
+{
+  "event_id": "evt-faces-0001", "platform": "tt",
+  "media_id": "tt:media:00000000-0000-5000-8000-000000000002",
+  "owner_id": "tt:post:7400000000000000001", "owner_kind": "post",
+  "account_id": "tt:account:7000000000000000001",
+  "type": "MEDIA_TYPE_VIDEO", "role": "MEDIA_ROLE_CONTENT",
+  "frames": 12, "faces_found": 5,
+  "skipped": {"small": 2, "blurred": 1},
+  "faces": [
+    {"face_id": "face:101", "frame": 3, "frame_ms": 4500,
+     "left": 0.31, "top": 0.12, "width": 0.18, "height": 0.27,
+     "detection_score": 0.97, "quality": 0.82, "group_id": "fg:7",
+     "person_id": "person:3", "match": "FACE_MATCH_LINKED", "match_score": 0.71,
+     "crop_key": "faces/tt/00/face-101.webp", "link_review": "LINK_REVIEW_CONFIRMED"},
+    {"face_id": "face:102", "frame": 8, "frame_ms": 12000,
+     "left": 0.62, "top": 0.2, "width": 0.12, "height": 0.19,
+     "detection_score": 0.91, "quality": 0.64, "group_id": "fg:15",
+     "match": "FACE_MATCH_UNKNOWN", "match_score": 0.22,
+     "crop_key": "faces/tt/00/face-102.webp"}
+  ],
+  "detector": "yunet-2023mar", "embedder": "sface-2021dec",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0", "model": "sface-2021dec",
+    "route": "video", "lane": "batch", "analyzed_at": "2026-12-20T09:30:00Z",
+    "input_hash": "aa00000000000000000000000000000000000000000000000000000000000002",
+    "analysis_version": 1, "purpose": "current"},
+  "version": 2
+}

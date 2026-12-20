@@ -2,6 +2,19 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.9.0, 20 December 2026
+
+Additions only; every v1.8.0 record is still valid. Faces (owner D-095 and D-097, REQ-028), in the shape agreed with the analysis session (face plan, section 6), with the master's rule for links made by client entities (20 Dec).
+
+- Three compacted topics from sb-analysis, in `proto/securebrand/analysis/v1/faces.proto`:
+  - `analysis.media_faces.v1` (`MediaFaces`, key: media ID): the faces kept in one image or video, each with its box, quality, crop's object key, unknown group (`fg:<N>`), match and, when linked on its own, its person.
+  - `analysis.face_groups.v1` (`FaceGroup`, key: group ID): every "Unknown person #N", with its state, person and merge target. Never a tombstone.
+  - `analysis.persons.v1` (`Person`, key: person ID): every known person. A tombstone means the person was erased (D-098).
+- Vectors and crop bytes never go on Kafka; proposals and actions stay in sb-analysis.
+- `LinkReview` and `link_entity_id` on `Face` and `FaceGroup`: a client entity's user may link faces in media from the sources it monitors. The link is `PENDING` and shown to that entity only until our team confirms it (`CONFIRMED`, used for matching) or rejects it (`REJECTED`, still shown to that entity, marked as not confirmed by SecureBrand).
+- Erasure: an erased account's profile pictures get a tombstone on `analysis.media_faces.v1`; its other media keep their faces under the replacement ID.
+- Conformance: `conformance.MediaFaces`, `FaceGroup` and `Person`, with samples.
+
 ## v1.8.0, 20 December 2026
 
 Additions only; every v1.7.2 record is still valid. The owner's D-098 ("Yes but not delete the posts and their data just delete the personal information"), with D-097 (erasure includes face data).

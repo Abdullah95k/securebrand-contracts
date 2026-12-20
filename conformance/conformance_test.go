@@ -43,6 +43,9 @@ var check = map[string]struct {
 	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
 	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
 	"erasure":            {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
+	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
+	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
+	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -291,6 +294,43 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"erasure of a person with a bad ID", "erasure.tt.json", "want person:<n>", func(m proto.Message) {
 			e := m.(*lifecyclev1.Erasure)
 			e.SubjectType, e.SubjectId, e.Platform, e.ReplacementId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "tt:account:1", "", ""
+		}},
+		{"face box outside the image", "media_faces.tt.json", "within the image", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].Left = 0.9
+		}},
+		{"face without a group", "media_faces.tt.json", "want fg:<N>", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[1].GroupId = ""
+		}},
+		{"face frame past the end", "media_faces.tt.json", "the media has 12 frames", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].Frame = 12
+		}},
+		{"more faces kept than found", "media_faces.tt.json", "less than the 2 faces kept", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).FacesFound = 1
+		}},
+		{"face link without review", "media_faces.tt.json", "needs link_review", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].LinkReview = analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED
+		}},
+		{"confirmed link naming an entity", "media_faces.tt.json", "confirmed link has no link_entity_id", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].LinkEntityId = "ent-fake-brand"
+		}},
+		{"pending group link without its entity", "face_group.json", "needs link_entity_id", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).LinkEntityId = ""
+		}},
+		{"group number differs from its ID", "face_group.json", "differs from group_id", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).Number = 16
+		}},
+		{"merged group without a target", "face_group.json", "needs merged_into", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).State = analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED
+		}},
+		{"linked group without a person", "face_group.json", "needs person_id", func(m proto.Message) {
+			g := m.(*analysisv1.FaceGroup)
+			g.PersonId, g.LinkEntityId, g.LinkReview = "", "", analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED
+		}},
+		{"person with a bad ID", "person.json", "want person:<n>", func(m proto.Message) {
+			m.(*analysisv1.Person).PersonId = "tt:account:1"
+		}},
+		{"person without a name", "person.json", "name empty", func(m proto.Message) {
+			m.(*analysisv1.Person).Name = " "
 		}},
 	}
 	for _, tc := range cases {

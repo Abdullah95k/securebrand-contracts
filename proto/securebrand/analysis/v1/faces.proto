@@ -1,0 +1,188 @@
+syntax = "proto3";
+
+// Faces (owner D-095 and D-097, REQ-028): the faces sb-analysis finds in
+// images, videos and profile pictures, the groups of one unknown person each
+// ("Unknown person #N"), and the known people faces are linked to. Since
+// v1.9.0.
+//
+// Face vectors and crop bytes never go on Kafka: a face carries its crop's
+// object key in the faces bucket, and the client service reads crops from
+// there. Proposals and the actions people take stay in sb-analysis.
+//
+// Who a face is: take its group_id, follow merged_into on face_groups to the
+// live group, and read that group's person_id; a face's own person_id (a
+// direct link) wins over its group's.
+//
+// Links and who made them (master, 20 Dec): our admin and team link faces
+// for every client; a client entity's users may link faces in media from the
+// sources that entity monitors. Such a link counts at once for that entity
+// only (link_entity_id set, link_review PENDING) and goes to our team to
+// confirm. Readers show another entity's PENDING or REJECTED link as not
+// linked; only CONFIRMED links feed matching across clients.
+//
+// Erasure (D-098): an erased account's profile pictures lose their faces
+// (a tombstone on media_faces for each of those media IDs), and its other
+// media keep their faces with account_id set to the replacement. An erased
+// person:<n> gets a tombstone on analysis.persons.v1, and every media and
+// group that named them goes out again without them.
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/analysis/v1/analysis.proto";
+import "securebrand/content/v1/common.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// MediaFaces: the faces found in one media item, at their latest state
+// (topic analysis.media_faces.v1, compacted, key: the media ID). Published
+// when the item is checked, and again when a face moves, is marked not a
+// face, or is linked or unlinked on its own. A group's merge or link doesn't
+// republish its media: face_groups carries those.
+message MediaFaces {
+  string event_id = 1;
+  // The contract's media ID, and the item and account it belongs to (as on
+  // analysis.media.v1).
+  string media_id = 2;
+  string owner_id = 3;
+  string owner_kind = 4;
+  string platform = 5;
+  string account_id = 6;
+  securebrand.content.v1.MediaType type = 7;
+  securebrand.content.v1.MediaRole role = 8;
+  // Frames checked: 1 for an image.
+  uint32 frames = 9;
+  // Faces detected in all, kept or not.
+  uint32 faces_found = 10;
+  // Faces not kept, by reason (counted only).
+  FaceSkips skipped = 11;
+  // The faces kept. For a video, the best face per person, with its frame.
+  repeated Face faces = 12;
+  // Detection and embedding models ("yunet-2023mar", "sface-2021dec").
+  string detector = 13;
+  string embedder = 14;
+  Provenance provenance = 15;
+  // Grows by one with each change; keep the highest.
+  uint32 version = 16;
+}
+
+// Face: one face kept.
+message Face {
+  // "face:<n>".
+  string face_id = 1;
+  // The frame's number (0 for an image) and its time in a video.
+  uint32 frame = 2;
+  uint32 frame_ms = 3;
+  // The box as fractions of the image, 0 to 1.
+  float left = 4;
+  float top = 5;
+  float width = 6;
+  float height = 7;
+  float detection_score = 8;
+  // 0 to 1: size, sharpness and pose together.
+  float quality = 9;
+  // "fg:<N>": the unknown group it belongs to.
+  string group_id = 10;
+  // "person:<n>", when this face itself is linked (it wins over its group's
+  // person).
+  string person_id = 11;
+  FaceMatch match = 12;
+  // The similarity behind match.
+  float match_score = 13;
+  // The 112x112 crop's object key in the faces bucket.
+  string crop_key = 14;
+  // For person_id: the client entity whose user made the link, while our
+  // team hasn't confirmed it; empty when our team made or confirmed it.
+  string link_entity_id = 15;
+  LinkReview link_review = 16;
+}
+
+message FaceSkips {
+  uint32 small = 1;
+  uint32 blurred = 2;
+  uint32 turned = 3;
+  uint32 over_limit = 4;
+}
+
+enum FaceMatch {
+  FACE_MATCH_UNSPECIFIED = 0;
+  // Linked to a known person (by a person, or at the link threshold).
+  FACE_MATCH_LINKED = 1;
+  // Looks like a known person: a person confirms.
+  FACE_MATCH_POSSIBLE = 2;
+  // In an unknown group only.
+  FACE_MATCH_UNKNOWN = 3;
+}
+
+// The state of a link a client entity's user made. Unspecified when there
+// is no link.
+enum LinkReview {
+  LINK_REVIEW_UNSPECIFIED = 0;
+  // Made or confirmed by our team: shown to every entity whose sources hold
+  // the media, and used for matching.
+  LINK_REVIEW_CONFIRMED = 1;
+  // Made by link_entity_id's user, waiting for our team: shown to that
+  // entity only.
+  LINK_REVIEW_PENDING = 2;
+  // Our team disagreed: shown to that entity only, marked as not confirmed
+  // by SecureBrand; never used for matching.
+  LINK_REVIEW_REJECTED = 3;
+}
+
+// FaceGroup: the faces of one unknown person (topic analysis.face_groups.v1,
+// compacted, key: the group ID). Groups are never deleted, so there is no
+// tombstone; a merged group points to the group it went into.
+message FaceGroup {
+  string event_id = 1;
+  // "fg:<N>".
+  string group_id = 2;
+  // N in "Unknown person #N"; never reused.
+  uint64 number = 3;
+  FaceGroupState state = 4;
+  // The person the group is linked to or was defined as.
+  string person_id = 5;
+  // The group it was merged into (state MERGED).
+  string merged_into = 6;
+  uint32 faces = 7;
+  uint32 media = 8;
+  // Its best face, for a thumbnail.
+  string cover_face_id = 9;
+  google.protobuf.Timestamp first_seen_at = 10;
+  google.protobuf.Timestamp last_seen_at = 11;
+  Provenance provenance = 12;
+  // Grows by one with each change; keep the highest.
+  uint32 version = 13;
+  // For person_id, as on Face.
+  string link_entity_id = 14;
+  LinkReview link_review = 15;
+}
+
+enum FaceGroupState {
+  FACE_GROUP_STATE_UNSPECIFIED = 0;
+  FACE_GROUP_STATE_OPEN = 1;
+  FACE_GROUP_STATE_LINKED = 2;
+  FACE_GROUP_STATE_MERGED = 3;
+  // Marked as not faces: hidden, kept for the record.
+  FACE_GROUP_STATE_NOT_FACES = 4;
+}
+
+// Person: a known person faces are linked to (topic analysis.persons.v1,
+// compacted, key: the person ID). A tombstone means the person was erased
+// (D-098, subject person:<n>).
+message Person {
+  string event_id = 1;
+  // "person:<n>".
+  string person_id = 2;
+  string name = 3;
+  // The tracked entity the person is, if any.
+  string entity_id = 4;
+  // Confirmed faces used for matching, and groups linked.
+  uint32 reference_faces = 5;
+  uint32 groups = 6;
+  google.protobuf.Timestamp created_at = 7;
+  Provenance provenance = 8;
+  // Grows by one with each change; keep the highest.
+  uint32 version = 9;
+  // Set when the person was withdrawn (an undone definition): readers hide
+  // the person.
+  google.protobuf.Timestamp withdrawn_at = 10;
+}

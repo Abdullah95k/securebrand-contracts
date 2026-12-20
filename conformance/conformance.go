@@ -901,3 +901,155 @@ func Erasure(m *lifecyclev1.Erasure, opt Options) error {
 	}
 	return p.Err()
 }
+
+var (
+	faceRE  = regexp.MustCompile(`^face:[1-9][0-9]*$`)
+	groupRE = regexp.MustCompile(`^fg:([1-9][0-9]*)$`)
+)
+
+// checkLink checks a link's person and who made it (Face and FaceGroup).
+func checkLink(p *Problems, field, person, entity string, review analysisv1.LinkReview) {
+	if person != "" && !personRE.MatchString(person) {
+		p.addf("%s person_id %q: want person:<n>", field, person)
+	}
+	pending := review == analysisv1.LinkReview_LINK_REVIEW_PENDING || review == analysisv1.LinkReview_LINK_REVIEW_REJECTED
+	switch {
+	case person == "" && (entity != "" || review != analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED):
+		p.addf("%s: link_entity_id and link_review need a person_id", field)
+	case person != "" && review == analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED:
+		p.addf("%s: a person_id needs link_review", field)
+	case pending && entity == "":
+		p.addf("%s: a pending or rejected link needs link_entity_id", field)
+	case review == analysisv1.LinkReview_LINK_REVIEW_CONFIRMED && entity != "":
+		p.addf("%s: a confirmed link has no link_entity_id", field)
+	}
+}
+
+func in01(v float32) bool { return v >= 0 && v <= 1 }
+
+// MediaFaces checks an analysis.media_faces.v1 event. Since v1.9.0.
+func MediaFaces(m *analysisv1.MediaFaces, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if k := checkID(&p, r, "media_id", m.GetMediaId(), m.GetPlatform(), opt); k != "" && k != "media" {
+		p.addf("media_id kind %q, want media", k)
+	}
+	checkOwner(&p, r, m.GetOwnerId(), m.GetOwnerKind(), m.GetPlatform(), opt)
+	if a := m.GetAccountId(); a != "" {
+		if k := checkID(&p, r, "account_id", a, m.GetPlatform(), opt); k != "" && k != "account" {
+			p.addf("account_id kind %q, want account", k)
+		}
+	}
+	if m.GetType() == contentv1.MediaType_MEDIA_TYPE_UNSPECIFIED {
+		p.addf("type unspecified")
+	}
+	if m.GetFrames() == 0 {
+		p.addf("frames must be at least 1")
+	}
+	if int(m.GetFacesFound()) < len(m.GetFaces()) {
+		p.addf("faces_found %d is less than the %d faces kept", m.GetFacesFound(), len(m.GetFaces()))
+	}
+	if m.GetDetector() == "" || m.GetEmbedder() == "" {
+		p.addf("detector and embedder needed")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	seen := map[string]bool{}
+	for i, f := range m.GetFaces() {
+		field := fmt.Sprintf("faces[%d]", i)
+		if !faceRE.MatchString(f.GetFaceId()) {
+			p.addf("%s face_id %q: want face:<n>", field, f.GetFaceId())
+		} else if seen[f.GetFaceId()] {
+			p.addf("%s face_id %q appears twice", field, f.GetFaceId())
+		}
+		seen[f.GetFaceId()] = true
+		if f.GetFrame() >= m.GetFrames() {
+			p.addf("%s frame %d: the media has %d frames", field, f.GetFrame(), m.GetFrames())
+		}
+		if !in01(f.GetLeft()) || !in01(f.GetTop()) || f.GetWidth() <= 0 || f.GetHeight() <= 0 ||
+			f.GetLeft()+f.GetWidth() > 1.0001 || f.GetTop()+f.GetHeight() > 1.0001 {
+			p.addf("%s: the box must lie within the image (fractions 0 to 1)", field)
+		}
+		if !in01(f.GetDetectionScore()) || !in01(f.GetQuality()) {
+			p.addf("%s: detection_score and quality are 0 to 1", field)
+		}
+		if !groupRE.MatchString(f.GetGroupId()) {
+			p.addf("%s group_id %q: want fg:<N>", field, f.GetGroupId())
+		}
+		if f.GetMatch() == analysisv1.FaceMatch_FACE_MATCH_UNSPECIFIED {
+			p.addf("%s match unspecified", field)
+		}
+		if f.GetCropKey() == "" {
+			p.addf("%s crop_key empty", field)
+		}
+		checkLink(&p, field, f.GetPersonId(), f.GetLinkEntityId(), f.GetLinkReview())
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// FaceGroup checks an analysis.face_groups.v1 event. Since v1.9.0.
+func FaceGroup(m *analysisv1.FaceGroup, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if g := groupRE.FindStringSubmatch(m.GetGroupId()); g == nil {
+		p.addf("group_id %q: want fg:<N>", m.GetGroupId())
+	} else if g[1] != fmt.Sprint(m.GetNumber()) {
+		p.addf("number %d differs from group_id %q", m.GetNumber(), m.GetGroupId())
+	}
+	switch m.GetState() {
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_UNSPECIFIED:
+		p.addf("state unspecified")
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_LINKED:
+		if m.GetPersonId() == "" {
+			p.addf("a linked group needs person_id")
+		}
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED:
+		if !groupRE.MatchString(m.GetMergedInto()) || m.GetMergedInto() == m.GetGroupId() {
+			p.addf("a merged group needs merged_into, another fg:<N>")
+		}
+	}
+	if m.GetState() != analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED && m.GetMergedInto() != "" {
+		p.addf("merged_into is only for a merged group")
+	}
+	if c := m.GetCoverFaceId(); c != "" && !faceRE.MatchString(c) {
+		p.addf("cover_face_id %q: want face:<n>", c)
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	checkLink(&p, "group", m.GetPersonId(), m.GetLinkEntityId(), m.GetLinkReview())
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// Person checks an analysis.persons.v1 event. Since v1.9.0.
+func Person(m *analysisv1.Person, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !personRE.MatchString(m.GetPersonId()) {
+		p.addf("person_id %q: want person:<n>", m.GetPersonId())
+	}
+	if strings.TrimSpace(m.GetName()) == "" {
+		p.addf("name empty")
+	}
+	if m.GetCreatedAt() == nil {
+		p.addf("created_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
