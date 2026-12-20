@@ -1,0 +1,9 @@
+{
+  "event_id": "evt-an-cscore-0001",
+  "target_platform": "fb",
+  "account": {"platform": "fb", "handle": "fake.other", "display_name": "Fake Other Page", "url": "https://www.facebook.com/fake.other"},
+  "relevance": {"relevant": true, "score": 0.82, "matched_keyword_ids": ["electricity:ar:الکهربا"], "matched_rules": ["lang-ar", "place-basra", "dialect-iq"]},
+  "topics": ["services.electricity", "services.telecom"],
+  "scored_at": "2026-12-20T09:05:00Z",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.0.0-sample", "route": "candidate_score", "analyzed_at": "2026-12-20T09:05:00Z", "analysis_version": 1}
+}

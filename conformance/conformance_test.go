@@ -38,6 +38,8 @@ var check = map[string]struct {
 	"media_analysis":   {func() proto.Message { return &analysisv1.MediaAnalysis{} }, func(m proto.Message, o Options) error { return MediaAnalysis(m.(*analysisv1.MediaAnalysis), o) }},
 	"author_flag":      {func() proto.Message { return &analysisv1.AuthorFlag{} }, func(m proto.Message, o Options) error { return AuthorFlag(m.(*analysisv1.AuthorFlag), o) }},
 	"topic_update":     {func() proto.Message { return &analysisv1.TopicUpdate{} }, func(m proto.Message, o Options) error { return TopicUpdate(m.(*analysisv1.TopicUpdate), o) }},
+	"keyword_variants": {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
+	"candidate_score":  {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -152,6 +154,28 @@ func TestRulesCatchMistakes(t *testing.T) {
 			x := m.(*analysisv1.TopicUpdate)
 			x.Status = "merged"
 			x.MergedInto = ""
+		}},
+		{"variant ID not made from its spelling", "keyword_variants.json", "differs from KeywordID", func(m proto.Message) {
+			m.(*analysisv1.KeywordVariants).Variants[0].Spelling = "كهرباء"
+		}},
+		{"variant without a kind", "keyword_variants.json", "kind unspecified", func(m proto.Message) {
+			m.(*analysisv1.KeywordVariants).Variants[1].Kind = analysisv1.VariantKind_VARIANT_KIND_UNSPECIFIED
+		}},
+		{"variant in an unknown language", "keyword_variants.json", "want ar, ar-Latn", func(m proto.Message) {
+			v := m.(*analysisv1.KeywordVariants).Variants[0]
+			v.Language, v.KeywordId = "fr", "electricity:fr:الکهربا"
+		}},
+		{"keyword ID not its spelling's", "keyword_variants.json", "differs from KeywordID(group, language, spelling)", func(m proto.Message) {
+			m.(*analysisv1.KeywordVariants).Group = "power"
+		}},
+		{"score for another platform's account", "candidate_score.fb.json", "differs from target_platform", func(m proto.Message) {
+			m.(*analysisv1.CandidateScore).TargetPlatform = "ig"
+		}},
+		{"score without relevance", "candidate_score.fb.json", "relevance missing", func(m proto.Message) {
+			m.(*analysisv1.CandidateScore).Relevance = nil
+		}},
+		{"score without provenance", "candidate_score.fb.json", "provenance needs", func(m proto.Message) {
+			m.(*analysisv1.CandidateScore).Provenance = nil
 		}},
 		{"keyword ID not in KeywordID's form", "candidate.yt-to-fb.json", "not contracts.KeywordID's form", func(m proto.Message) {
 			c := m.(*discoveryv1.Candidate)
