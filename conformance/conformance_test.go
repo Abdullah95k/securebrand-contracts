@@ -193,6 +193,9 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"mention score without its method", "item_analysis.fb.json", "without matched_by", func(m proto.Message) {
 			m.(*analysisv1.ItemAnalysis).Entities[0].MatchedBy = ""
 		}},
+		{"unknown read reason", "item_analysis.fb.json", "read_reason", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).ReadReason = "random"
+		}},
 		{"media author on a post ID", "media_analysis.tt.json", "author_id kind", func(m proto.Message) {
 			m.(*analysisv1.MediaAnalysis).AuthorId = "tt:post:7400000000000000001"
 		}},

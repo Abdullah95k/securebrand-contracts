@@ -162,6 +162,12 @@ message ItemAnalysis {
   string account_name = 37;
   // The topics above with their score and how each was found. Since v1.4.0.
   repeated TopicMatch topic_matches = 38;
+  // Why the item was read (owner D-093): "post" (every post is read),
+  // "brand" (a comment that names a tracked entity, by alias or keyword),
+  // "top" (a comment among its post's most reacted), "sample" (the
+  // deterministic 1-in-N share of the rest) or "hot" (a comment on a hot-tier
+  // account's post). Empty for items read before v1.6.0. Since v1.6.0.
+  string read_reason = 39;
 }
 
 message Logo {
