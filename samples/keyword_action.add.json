@@ -1,0 +1,11 @@
+{
+  "event_id": "5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6",
+  "action_id": "5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6",
+  "action": "KEYWORD_ACTION_TYPE_ADD",
+  "occurred_at": "2026-12-20T11:00:00Z",
+  "actor_user_id": "usr_staff_01", "actor_role": "ACTOR_ROLE_STAFF_TEAM",
+  "actor_entity_id": "securebrand", "surface": "staff_console",
+  "client_build": "0123456789abcdef0123456789abcdef01234567",
+  "spelling": "انقطاع الكهرباء", "group": "telecom", "language": "ar",
+  "reason": "Example: people describe outages this way"
+}

@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+// securebrand.portal.v1.KeywordAction: what a person does on the portal's
+// keywords page (owner, 20 Dec, client CD-126; D-094, D-095, REQ-027).
+// Topic portal.keyword_actions.v1, kept for good, key: the action ID. The
+// client service sends it; sb-analysis applies it to the discovered terms
+// and publishes the outcome on analysis.discovered_keywords.v1 and
+// analysis.keyword_overrides.v1. The owner's own list (KEYWORD_LIST) is not
+// changed here: sb-analysis refuses an action on one of its keywords.
+// Since v1.10.0.
+package securebrand.portal.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/portal/v1/face_actions.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1;portalv1";
+
+message KeywordAction {
+  string event_id = 1;
+  // A lower-case UUID the portal makes once per action: the idempotency key.
+  string action_id = 2;
+  KeywordActionType action = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+  // Who acted, as in FaceAction. sb-analysis accepts our admin and team only
+  // until keyword groups are linked to client entities.
+  string actor_user_id = 5;
+  ActorRole actor_role = 6;
+  string actor_entity_id = 7;
+  string surface = 8;
+  string client_build = 9;
+  // An active or ended term: contracts.KeywordID(group, language, spelling).
+  string keyword_id = 10;
+  // A term by its words: ADD, and BLOCK or UNBLOCK of a term never found.
+  string spelling = 11;
+  // The keyword group. Empty on BLOCK or UNBLOCK means every group (our
+  // admin and team only).
+  string group = 12;
+  // ar, ar-Latn, ckb, kmr or en.
+  string language = 13;
+  // ADD: the tracked entity the term is about, if any.
+  string entity_id = 14;
+  // Why, kept with the override.
+  string reason = 15;
+}
+
+enum KeywordActionType {
+  KEYWORD_ACTION_TYPE_UNSPECIFIED = 0;
+  // A new term, active at once and pinned (spelling, group, language).
+  KEYWORD_ACTION_TYPE_ADD = 1;
+  // Keep a found term active outside expiry (keyword_id).
+  KEYWORD_ACTION_TYPE_PIN = 2;
+  // Lift a pin; the term follows the normal rules again (keyword_id).
+  KEYWORD_ACTION_TYPE_UNPIN = 3;
+  // End a term and never find it again (keyword_id, or spelling and group).
+  KEYWORD_ACTION_TYPE_BLOCK = 4;
+  // Lift a block (keyword_id, or spelling and group).
+  KEYWORD_ACTION_TYPE_UNBLOCK = 5;
+  // End a term now; it may be found again (keyword_id).
+  KEYWORD_ACTION_TYPE_REMOVE = 6;
+}

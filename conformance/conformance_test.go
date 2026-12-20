@@ -48,6 +48,8 @@ var check = map[string]struct {
 	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
 	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
 	"face_proposal":      {func() proto.Message { return &analysisv1.FaceProposal{} }, func(m proto.Message, o Options) error { return FaceProposal(m.(*analysisv1.FaceProposal), o) }},
+	"keyword_action":     {func() proto.Message { return &portalv1.KeywordAction{} }, func(m proto.Message, o Options) error { return KeywordAction(m.(*portalv1.KeywordAction), o) }},
+	"keyword_override":   {func() proto.Message { return &analysisv1.KeywordOverride{} }, func(m proto.Message, o Options) error { return KeywordOverride(m.(*analysisv1.KeywordOverride), o) }},
 	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
 }
 
@@ -353,6 +355,29 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"bad proposal id", "face_proposal.json", "want prop:<n>", func(m proto.Message) {
 			m.(*analysisv1.FaceProposal).ProposalId = "17"
+		}},
+		{"add with a keyword ID", "keyword_action.add.json", "ADD needs spelling, group and language", func(m proto.Message) {
+			m.(*portalv1.KeywordAction).KeywordId = "telecom:ar:x"
+		}},
+		{"add without a language", "keyword_action.add.json", "ADD needs spelling, group and language", func(m proto.Message) {
+			m.(*portalv1.KeywordAction).Language = ""
+		}},
+		{"keyword action in an unknown language", "keyword_action.add.json", "want ar, ar-Latn", func(m proto.Message) {
+			m.(*portalv1.KeywordAction).Language = "fr"
+		}},
+		{"every-group block by an organisation", "keyword_action.add.json", "only our admin and team block or unblock in every group", func(m proto.Message) {
+			a := m.(*portalv1.KeywordAction)
+			a.Action, a.Group, a.ActorRole, a.ActorEntityId = portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_BLOCK, "", portalv1.ActorRole_ACTOR_ROLE_ORG_ADMIN, "org-demo-telecom"
+		}},
+		{"remove by words", "keyword_action.add.json", "REMOVE needs keyword_id only", func(m proto.Message) {
+			m.(*portalv1.KeywordAction).Action = portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_REMOVE
+		}},
+		{"override with a wrong keyword ID", "keyword_override.json", "differs from KeywordID", func(m proto.Message) {
+			m.(*analysisv1.KeywordOverride).KeywordId = "telecom:ar:other"
+		}},
+		{"pin on every group", "keyword_override.json", "a pin needs a group", func(m proto.Message) {
+			o := m.(*analysisv1.KeywordOverride)
+			o.Kind, o.Group, o.KeywordId = analysisv1.KeywordOverrideKind_KEYWORD_OVERRIDE_KIND_PIN, "", ""
 		}},
 		{"face action by e-mail", "face_action.link.json", "never empty or an e-mail", func(m proto.Message) {
 			m.(*portalv1.FaceAction).ActorUserId = "someone@example.com"

@@ -1,0 +1,12 @@
+{
+  "event_id": "kwo:12:2", "override_id": "kwo:12",
+  "kind": "KEYWORD_OVERRIDE_KIND_BLOCK",
+  "group": "telecom", "language": "ar", "spelling": "قطع الانترنت",
+  "keyword_id": "telecom:ar:قطع الانترنت",
+  "note": "Example: too broad, matches unrelated posts",
+  "created_at": "2026-12-20T11:05:00Z",
+  "set_by_action_id": "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0",
+    "analyzed_at": "2026-12-20T11:05:00Z", "analysis_version": 1, "purpose": "current"},
+  "version": 2
+}

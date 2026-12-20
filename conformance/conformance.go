@@ -1155,25 +1155,7 @@ func FaceAction(m *portalv1.FaceAction, opt Options) error {
 	if m.GetOccurredAt() == nil {
 		p.addf("occurred_at missing")
 	}
-	if u := m.GetActorUserId(); u == "" || strings.Contains(u, "@") {
-		p.addf("actor_user_id must be the opaque user ID, never empty or an e-mail address")
-	}
-	staff := false
-	switch m.GetActorRole() {
-	case portalv1.ActorRole_ACTOR_ROLE_UNSPECIFIED:
-		p.addf("actor_role unspecified")
-	case portalv1.ActorRole_ACTOR_ROLE_STAFF_ADMIN, portalv1.ActorRole_ACTOR_ROLE_STAFF_TEAM:
-		staff = true
-	}
-	if e := m.GetActorEntityId(); e == "" || (e == StaffEntity) != staff {
-		p.addf("actor_entity_id %q: %q for our admin and team, the organisation's ID otherwise", e, StaffEntity)
-	}
-	if s := m.GetSurface(); s != "portal" && s != "staff_console" {
-		p.addf("surface %q: want portal or staff_console", s)
-	}
-	if m.GetClientBuild() == "" {
-		p.addf("client_build empty")
-	}
+	staff := checkActor(&p, m.GetActorUserId(), m.GetActorRole(), m.GetActorEntityId(), m.GetSurface(), m.GetClientBuild())
 	for _, f := range m.GetFaceIds() {
 		if !faceRE.MatchString(f) {
 			p.addf("face_ids: %q is not face:<n>", f)
@@ -1254,5 +1236,128 @@ func FaceAction(m *portalv1.FaceAction, opt Options) error {
 			p.addf("UNDO needs undone_action_id, another action's UUID")
 		}
 	}
+	return p.Err()
+}
+
+var overrideRE = regexp.MustCompile(`^kwo:[1-9][0-9]*$`)
+
+// checkActor checks the who-acted fields FaceAction and KeywordAction share,
+// and says whether the actor is our admin or team.
+func checkActor(p *Problems, user string, role portalv1.ActorRole, entity, surface, build string) bool {
+	if user == "" || strings.Contains(user, "@") {
+		p.addf("actor_user_id must be the opaque user ID, never empty or an e-mail address")
+	}
+	staff := false
+	switch role {
+	case portalv1.ActorRole_ACTOR_ROLE_UNSPECIFIED:
+		p.addf("actor_role unspecified")
+	case portalv1.ActorRole_ACTOR_ROLE_STAFF_ADMIN, portalv1.ActorRole_ACTOR_ROLE_STAFF_TEAM:
+		staff = true
+	}
+	if entity == "" || (entity == StaffEntity) != staff {
+		p.addf("actor_entity_id %q: %q for our admin and team, the organisation's ID otherwise", entity, StaffEntity)
+	}
+	if surface != "portal" && surface != "staff_console" {
+		p.addf("surface %q: want portal or staff_console", surface)
+	}
+	if build == "" {
+		p.addf("client_build empty")
+	}
+	return staff
+}
+
+// KeywordAction checks a portal.keyword_actions.v1 record. Since v1.10.0.
+func KeywordAction(m *portalv1.KeywordAction, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want a lower-case UUID", m.GetActionId())
+	}
+	if m.GetOccurredAt() == nil {
+		p.addf("occurred_at missing")
+	}
+	staff := checkActor(&p, m.GetActorUserId(), m.GetActorRole(), m.GetActorEntityId(), m.GetSurface(), m.GetClientBuild())
+	id, words := m.GetKeywordId(), m.GetSpelling() != ""
+	if id != "" && !contracts.ValidKeywordID(id) {
+		p.addf("keyword_id %q is not contracts.KeywordID's form", id)
+	}
+	if l := m.GetLanguage(); l != "" && !variantLanguages[l] {
+		p.addf("language %q: want ar, ar-Latn, ckb, kmr or en", l)
+	}
+	byID := id != "" && !words
+	switch m.GetAction() {
+	case portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_UNSPECIFIED:
+		p.addf("action unspecified")
+	case portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_ADD:
+		if id != "" || strings.TrimSpace(m.GetSpelling()) == "" || m.GetGroup() == "" || m.GetLanguage() == "" {
+			p.addf("ADD needs spelling, group and language, and no keyword_id")
+		}
+	case portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_PIN, portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_UNPIN,
+		portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_REMOVE:
+		if !byID {
+			p.addf("%s needs keyword_id only", m.GetAction())
+		}
+	case portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_BLOCK, portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_UNBLOCK:
+		if byID == (words && m.GetLanguage() != "") {
+			p.addf("%s needs keyword_id, or spelling and language (and group)", m.GetAction())
+		}
+		if words && m.GetGroup() == "" && !staff {
+			p.addf("only our admin and team block or unblock in every group")
+		}
+	}
+	if m.GetEntityId() != "" && m.GetAction() != portalv1.KeywordActionType_KEYWORD_ACTION_TYPE_ADD {
+		p.addf("entity_id is for ADD only")
+	}
+	return p.Err()
+}
+
+// KeywordOverride checks an analysis.keyword_overrides.v1 record. Since
+// v1.10.0.
+func KeywordOverride(m *analysisv1.KeywordOverride, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !overrideRE.MatchString(m.GetOverrideId()) {
+		p.addf("override_id %q: want kwo:<n>", m.GetOverrideId())
+	}
+	if strings.TrimSpace(m.GetSpelling()) == "" {
+		p.addf("spelling empty")
+	}
+	if !variantLanguages[m.GetLanguage()] {
+		p.addf("language %q: want ar, ar-Latn, ckb, kmr or en", m.GetLanguage())
+	}
+	switch m.GetKind() {
+	case analysisv1.KeywordOverrideKind_KEYWORD_OVERRIDE_KIND_UNSPECIFIED:
+		p.addf("kind unspecified")
+	case analysisv1.KeywordOverrideKind_KEYWORD_OVERRIDE_KIND_PIN:
+		if m.GetGroup() == "" {
+			p.addf("a pin needs a group")
+		}
+	}
+	if m.GetGroup() == "" {
+		if m.GetKeywordId() != "" {
+			p.addf("keyword_id must be empty for an every-group block")
+		}
+	} else if want := contracts.KeywordID(m.GetGroup(), m.GetLanguage(), m.GetSpelling()); m.GetKeywordId() != want {
+		p.addf("keyword_id %q differs from KeywordID(group, language, spelling) %q", m.GetKeywordId(), want)
+	}
+	for field, v := range map[string]string{"set_by_action_id": m.GetSetByActionId(), "lifted_by_action_id": m.GetLiftedByActionId()} {
+		if v != "" && !uuidRE.MatchString(v) {
+			p.addf("%s %q: want a face or keyword action's UUID", field, v)
+		}
+	}
+	if m.GetLiftedByActionId() != "" && m.GetLiftedAt() == nil {
+		p.addf("lifted_by_action_id without lifted_at")
+	}
+	if m.GetCreatedAt() == nil {
+		p.addf("created_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
