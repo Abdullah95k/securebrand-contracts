@@ -43,3 +43,57 @@ func TestValidKeywordID(t *testing.T) {
 		}
 	}
 }
+
+func TestKeywordGroup(t *testing.T) {
+	for _, c := range []struct{ term, want string }{
+		{"Baghdad", "baghdad"},
+		{"  Zain   Iraq ", "zain-iraq"},
+		{"Asiacell 4G", "asiacell-4g"},
+		{"Ba'quba", "baquba"},
+		{"zain_iraq", "zain-iraq"},
+		{"AT&T", "at-t"},
+		{"Erbîl", "erbil"},
+		{"", ""},
+	} {
+		if got := KeywordGroup(c.term); got != c.want {
+			t.Errorf("KeywordGroup(%q) = %q, want %q", c.term, got, c.want)
+		}
+	}
+	// Arabic and Kurdish: a stable hash of the fold, the same for spellings
+	// the fold merges.
+	a, b := KeywordGroup("بغداد"), KeywordGroup("بَغداد")
+	if a != b || len(a) != 14 || a[:2] != "k-" {
+		t.Errorf("KeywordGroup(بغداد) = %q, (بَغداد) = %q", a, b)
+	}
+	if KeywordGroup("هەولێر") == a {
+		t.Error("two different terms got one group")
+	}
+	for _, term := range []string{"بغداد", "هەولێر", "Zain Iraq", "زين العراق", "!!"} {
+		if id := KeywordID(KeywordGroup(term), "ar", term); !ValidKeywordID(id) {
+			t.Errorf("KeywordID with KeywordGroup(%q) = %q, not valid", term, id)
+		}
+	}
+}
+
+func TestParseKeywordLine(t *testing.T) {
+	for _, c := range []struct {
+		line, term, lang, group string
+		ok                      bool
+	}{
+		{"Baghdad\ten", "Baghdad", "en", "baghdad", true},
+		{"بغداد\tar\tBaghdad", "بغداد", "ar", "baghdad", true},
+		{"Zain Iraq\tEN\t\r\n", "Zain Iraq", "en", "zain-iraq", true},
+		{"# a comment\ten", "", "", "", false},
+		{"   ", "", "", "", false},
+		{"no-language", "", "", "", false},
+		{"\tar", "", "", "", false},
+	} {
+		term, lang, group, ok := ParseKeywordLine(c.line)
+		if term != c.term || lang != c.lang || group != c.group || ok != c.ok {
+			t.Errorf("ParseKeywordLine(%q) = %q %q %q %v, want %q %q %q %v", c.line, term, lang, group, ok, c.term, c.lang, c.group, c.ok)
+		}
+	}
+	if _, _, g, _ := ParseKeywordLine("هەولێر\tckb"); g != KeywordGroup("هەولێر") {
+		t.Errorf("no group: %q", g)
+	}
+}
