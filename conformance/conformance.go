@@ -5,7 +5,8 @@
 // It checks what the type system can't: ID formats, registered platform
 // codes, envelope completeness, "absent is not zero", estimates marked as
 // estimates (owner D-013), comment threading, the media hand-off's deadline
-// and consumers, analysis results, and the no-caps rule in production.
+// and consumers, analysis results, erasure requests, and the no-caps rule
+// in production.
 package conformance
 
 import (
@@ -21,6 +22,7 @@ import (
 	analysisv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1"
 	contentv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/content/v1"
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
+	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
 )
 
@@ -848,4 +850,54 @@ func checkTopicMatches(p *Problems, field string, ts []*analysisv1.TopicMatch) {
 			p.addf("%s[%d].matched_by %q: want keyword, ai or embedding", field, i, t.GetMatchedBy())
 		}
 	}
+}
+
+var personRE = regexp.MustCompile(`^person:[1-9][0-9]*$`)
+
+// Erasure checks a lifecycle.erasure.v1 record. Since v1.8.0 (D-098).
+func Erasure(m *lifecyclev1.Erasure, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if m.GetRequestId() == "" {
+		p.addf("request_id empty")
+	}
+	if !strings.HasPrefix(m.GetOwnerOrderRef(), "D-098/") || len(m.GetOwnerOrderRef()) == len("D-098/") {
+		p.addf("owner_order_ref %q: want D-098/<request reference>", m.GetOwnerOrderRef())
+	}
+	if m.GetRequestedAt() == nil {
+		p.addf("requested_at missing")
+	}
+	if m.GetScope() != lifecyclev1.ErasureScope_ERASURE_SCOPE_PERSONAL_DATA {
+		p.addf("scope %s: want personal data", m.GetScope())
+	}
+	switch m.GetSubjectType() {
+	case lifecyclev1.SubjectType_SUBJECT_TYPE_ACCOUNT:
+		if checkID(&p, r, "subject_id", m.GetSubjectId(), m.GetPlatform(), opt) != "account" {
+			p.addf("subject_id %q is not an account", m.GetSubjectId())
+		}
+		if strings.Contains(m.GetSubjectId(), ":account:erased:") {
+			p.addf("subject_id %q is already a replacement", m.GetSubjectId())
+		}
+		rep := m.GetReplacementId()
+		if checkID(&p, r, "replacement_id", rep, m.GetPlatform(), opt) != "account" ||
+			!strings.HasPrefix(rep, m.GetPlatform()+":account:erased:") || len(rep) == len(m.GetPlatform()+":account:erased:") {
+			p.addf("replacement_id %q: want %s:account:erased:<random>", rep, m.GetPlatform())
+		}
+	case lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON:
+		if !personRE.MatchString(m.GetSubjectId()) {
+			p.addf("subject_id %q: want person:<n>", m.GetSubjectId())
+		}
+		if m.GetPlatform() != "" || m.GetReplacementId() != "" {
+			p.addf("a person has no platform and no replacement_id")
+		}
+	default:
+		p.addf("subject_type unspecified")
+	}
+	return p.Err()
 }

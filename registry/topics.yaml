@@ -29,4 +29,4 @@ topics:
   - {topic: analysis.keyword_variants.v1, type: securebrand.analysis.v1.KeywordVariants, key: source keyword id, cleanup: compact}
   - {topic: analysis.candidate_score.v1, type: securebrand.analysis.v1.CandidateScore, key: "target platform + account reference", cleanup: compact}
   - {topic: analysis.discovered_keywords.v1, type: securebrand.analysis.v1.DiscoveredKeyword, key: keyword id, cleanup: compact}
-  - {topic: lifecycle.erasure.v1,        type: securebrand.lifecycle.v1.Erasure,        key: subject id, status: dormant}
+  - {topic: lifecycle.erasure.v1,        type: securebrand.lifecycle.v1.Erasure,        key: subject id, cleanup: compact}
