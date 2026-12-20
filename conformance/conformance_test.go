@@ -17,6 +17,7 @@ import (
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
 	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
+	portalv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1"
 )
 
 // check maps a sample's file-name prefix to its message type and checker.
@@ -43,6 +44,11 @@ var check = map[string]struct {
 	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
 	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
 	"erasure":            {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
+	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
+	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
+	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
+	"face_proposal":      {func() proto.Message { return &analysisv1.FaceProposal{} }, func(m proto.Message, o Options) error { return FaceProposal(m.(*analysisv1.FaceProposal), o) }},
+	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -291,6 +297,87 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"erasure of a person with a bad ID", "erasure.tt.json", "want person:<n>", func(m proto.Message) {
 			e := m.(*lifecyclev1.Erasure)
 			e.SubjectType, e.SubjectId, e.Platform, e.ReplacementId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "tt:account:1", "", ""
+		}},
+		{"face box outside the image", "media_faces.tt.json", "within the image", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].Left = 0.9
+		}},
+		{"face without a group", "media_faces.tt.json", "want fg:<N>", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[1].GroupId = ""
+		}},
+		{"face frame past the end", "media_faces.tt.json", "the media has 12 frames", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].Frame = 12
+		}},
+		{"more faces kept than found", "media_faces.tt.json", "less than the 2 faces kept", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).FacesFound = 1
+		}},
+		{"face link without review", "media_faces.tt.json", "needs link_review", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].LinkReview = analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED
+		}},
+		{"confirmed link naming an entity", "media_faces.tt.json", "confirmed link has no link_entity_id", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[0].LinkEntityId = "ent-fake-brand"
+		}},
+		{"pending group link without its entity", "face_group.json", "needs link_entity_id", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).LinkEntityId = ""
+		}},
+		{"group number differs from its ID", "face_group.json", "differs from group_id", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).Number = 16
+		}},
+		{"merged group without a target", "face_group.json", "needs merged_into", func(m proto.Message) {
+			m.(*analysisv1.FaceGroup).State = analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED
+		}},
+		{"linked group without a person", "face_group.json", "needs person_id", func(m proto.Message) {
+			g := m.(*analysisv1.FaceGroup)
+			g.PersonId, g.LinkEntityId, g.LinkReview = "", "", analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED
+		}},
+		{"person with a bad ID", "person.json", "want person:<n>", func(m proto.Message) {
+			m.(*analysisv1.Person).PersonId = "tt:account:1"
+		}},
+		{"person without a name", "person.json", "name empty", func(m proto.Message) {
+			m.(*analysisv1.Person).Name = " "
+		}},
+		{"person defined by our team marked as an entity's", "person.json", "for a client entity", func(m proto.Message) {
+			m.(*analysisv1.Person).DefinedByEntityId = "securebrand"
+		}},
+		{"confirm link without its entity", "face_proposal.json", "a client entity on CONFIRM_LINK", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).LinkEntityId = ""
+		}},
+		{"confirm link of a face and a group", "face_proposal.json", "a face or a group, and person_id", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).FaceId = "face:9"
+		}},
+		{"merge into itself", "face_proposal.json", "a different into_group_id", func(m proto.Message) {
+			a := m.(*analysisv1.FaceProposal)
+			a.Kind, a.LinkEntityId, a.IntoGroupId = analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_MERGE, "", a.GetGroupId()
+		}},
+		{"open proposal with a decision time", "face_proposal.json", "decided_at is set exactly", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).DecidedAt = m.(*analysisv1.FaceProposal).GetCreatedAt()
+		}},
+		{"bad proposal id", "face_proposal.json", "want prop:<n>", func(m proto.Message) {
+			m.(*analysisv1.FaceProposal).ProposalId = "17"
+		}},
+		{"face action by e-mail", "face_action.link.json", "never empty or an e-mail", func(m proto.Message) {
+			m.(*portalv1.FaceAction).ActorUserId = "someone@example.com"
+		}},
+		{"org user claiming the staff entity", "face_action.link.json", "for our admin and team", func(m proto.Message) {
+			m.(*portalv1.FaceAction).ActorEntityId = "securebrand"
+		}},
+		{"link of a face and a group at once", "face_action.link.json", "one face or one group", func(m proto.Message) {
+			m.(*portalv1.FaceAction).GroupIds = []string{"fg:15"}
+		}},
+		{"link without a person", "face_action.link.json", "one face or one group, and person_id", func(m proto.Message) {
+			m.(*portalv1.FaceAction).PersonId = ""
+		}},
+		{"seed by an organisation", "face_action.link.json", "only our admin and team seed", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.PersonId = portalv1.FaceActionType_FACE_ACTION_TYPE_DEFINE, ""
+			a.PersonRef, a.DisplayName, a.SeedAccountId = "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f", "Example", "tt:account:7000000000000000001"
+		}},
+		{"merge people by an organisation", "face_action.link.json", "only our admin and team merge people", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.FaceIds, a.TargetPersonId = portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS, nil, "person:9"
+		}},
+		{"undo of itself", "face_action.link.json", "another action's UUID", func(m proto.Message) {
+			a := m.(*portalv1.FaceAction)
+			a.Action, a.UndoneActionId = portalv1.FaceActionType_FACE_ACTION_TYPE_UNDO, a.ActionId
 		}},
 	}
 	for _, tc := range cases {

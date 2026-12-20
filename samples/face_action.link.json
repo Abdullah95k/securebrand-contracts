@@ -1,0 +1,10 @@
+{
+  "event_id": "3b9e1c7a-2f4d-4e8b-9a6c-1d2e3f4a5b6c",
+  "action_id": "3b9e1c7a-2f4d-4e8b-9a6c-1d2e3f4a5b6c",
+  "action": "FACE_ACTION_TYPE_LINK",
+  "occurred_at": "2026-12-20T10:15:00Z",
+  "actor_user_id": "usr_8f3a2c", "actor_role": "ACTOR_ROLE_ORG_MEMBER",
+  "actor_entity_id": "org-demo-telecom", "surface": "portal",
+  "client_build": "0123456789abcdef0123456789abcdef01234567",
+  "face_ids": ["face:102"], "person_id": "person:4"
+}

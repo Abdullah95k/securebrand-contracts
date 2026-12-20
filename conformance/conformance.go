@@ -24,6 +24,7 @@ import (
 	discoveryv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/discovery/v1"
 	lifecyclev1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1"
 	mediav1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/media/v1"
+	portalv1 "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1"
 )
 
 // Registry is the parsed registry/platforms.yaml.
@@ -898,6 +899,360 @@ func Erasure(m *lifecyclev1.Erasure, opt Options) error {
 		}
 	default:
 		p.addf("subject_type unspecified")
+	}
+	return p.Err()
+}
+
+var (
+	faceRE  = regexp.MustCompile(`^face:[1-9][0-9]*$`)
+	groupRE = regexp.MustCompile(`^fg:([1-9][0-9]*)$`)
+)
+
+// checkLink checks a link's person and who made it (Face and FaceGroup).
+func checkLink(p *Problems, field, person, entity string, review analysisv1.LinkReview) {
+	if person != "" && !personRE.MatchString(person) {
+		p.addf("%s person_id %q: want person:<n>", field, person)
+	}
+	pending := review == analysisv1.LinkReview_LINK_REVIEW_PENDING || review == analysisv1.LinkReview_LINK_REVIEW_REJECTED
+	switch {
+	case person == "" && (entity != "" || review != analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED):
+		p.addf("%s: link_entity_id and link_review need a person_id", field)
+	case person != "" && review == analysisv1.LinkReview_LINK_REVIEW_UNSPECIFIED:
+		p.addf("%s: a person_id needs link_review", field)
+	case pending && entity == "":
+		p.addf("%s: a pending or rejected link needs link_entity_id", field)
+	case review == analysisv1.LinkReview_LINK_REVIEW_CONFIRMED && entity != "":
+		p.addf("%s: a confirmed link has no link_entity_id", field)
+	}
+}
+
+func in01(v float32) bool { return v >= 0 && v <= 1 }
+
+// MediaFaces checks an analysis.media_faces.v1 event. Since v1.9.0.
+func MediaFaces(m *analysisv1.MediaFaces, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if k := checkID(&p, r, "media_id", m.GetMediaId(), m.GetPlatform(), opt); k != "" && k != "media" {
+		p.addf("media_id kind %q, want media", k)
+	}
+	checkOwner(&p, r, m.GetOwnerId(), m.GetOwnerKind(), m.GetPlatform(), opt)
+	if a := m.GetAccountId(); a != "" {
+		if k := checkID(&p, r, "account_id", a, m.GetPlatform(), opt); k != "" && k != "account" {
+			p.addf("account_id kind %q, want account", k)
+		}
+	}
+	if m.GetType() == contentv1.MediaType_MEDIA_TYPE_UNSPECIFIED {
+		p.addf("type unspecified")
+	}
+	if m.GetFrames() == 0 {
+		p.addf("frames must be at least 1")
+	}
+	if int(m.GetFacesFound()) < len(m.GetFaces()) {
+		p.addf("faces_found %d is less than the %d faces kept", m.GetFacesFound(), len(m.GetFaces()))
+	}
+	if m.GetDetector() == "" || m.GetEmbedder() == "" {
+		p.addf("detector and embedder needed")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	seen := map[string]bool{}
+	for i, f := range m.GetFaces() {
+		field := fmt.Sprintf("faces[%d]", i)
+		if !faceRE.MatchString(f.GetFaceId()) {
+			p.addf("%s face_id %q: want face:<n>", field, f.GetFaceId())
+		} else if seen[f.GetFaceId()] {
+			p.addf("%s face_id %q appears twice", field, f.GetFaceId())
+		}
+		seen[f.GetFaceId()] = true
+		if f.GetFrame() >= m.GetFrames() {
+			p.addf("%s frame %d: the media has %d frames", field, f.GetFrame(), m.GetFrames())
+		}
+		if !in01(f.GetLeft()) || !in01(f.GetTop()) || f.GetWidth() <= 0 || f.GetHeight() <= 0 ||
+			f.GetLeft()+f.GetWidth() > 1.0001 || f.GetTop()+f.GetHeight() > 1.0001 {
+			p.addf("%s: the box must lie within the image (fractions 0 to 1)", field)
+		}
+		if !in01(f.GetDetectionScore()) || !in01(f.GetQuality()) {
+			p.addf("%s: detection_score and quality are 0 to 1", field)
+		}
+		if !groupRE.MatchString(f.GetGroupId()) {
+			p.addf("%s group_id %q: want fg:<N>", field, f.GetGroupId())
+		}
+		if f.GetMatch() == analysisv1.FaceMatch_FACE_MATCH_UNSPECIFIED {
+			p.addf("%s match unspecified", field)
+		}
+		if f.GetCropKey() == "" {
+			p.addf("%s crop_key empty", field)
+		}
+		checkLink(&p, field, f.GetPersonId(), f.GetLinkEntityId(), f.GetLinkReview())
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// FaceGroup checks an analysis.face_groups.v1 event. Since v1.9.0.
+func FaceGroup(m *analysisv1.FaceGroup, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if g := groupRE.FindStringSubmatch(m.GetGroupId()); g == nil {
+		p.addf("group_id %q: want fg:<N>", m.GetGroupId())
+	} else if g[1] != fmt.Sprint(m.GetNumber()) {
+		p.addf("number %d differs from group_id %q", m.GetNumber(), m.GetGroupId())
+	}
+	switch m.GetState() {
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_UNSPECIFIED:
+		p.addf("state unspecified")
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_LINKED:
+		if m.GetPersonId() == "" {
+			p.addf("a linked group needs person_id")
+		}
+	case analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED:
+		if !groupRE.MatchString(m.GetMergedInto()) || m.GetMergedInto() == m.GetGroupId() {
+			p.addf("a merged group needs merged_into, another fg:<N>")
+		}
+	}
+	if m.GetState() != analysisv1.FaceGroupState_FACE_GROUP_STATE_MERGED && m.GetMergedInto() != "" {
+		p.addf("merged_into is only for a merged group")
+	}
+	if c := m.GetCoverFaceId(); c != "" && !faceRE.MatchString(c) {
+		p.addf("cover_face_id %q: want face:<n>", c)
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	checkLink(&p, "group", m.GetPersonId(), m.GetLinkEntityId(), m.GetLinkReview())
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// Person checks an analysis.persons.v1 event. Since v1.9.0.
+func Person(m *analysisv1.Person, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !personRE.MatchString(m.GetPersonId()) {
+		p.addf("person_id %q: want person:<n>", m.GetPersonId())
+	}
+	if strings.TrimSpace(m.GetName()) == "" {
+		p.addf("name empty")
+	}
+	if m.GetCreatedAt() == nil {
+		p.addf("created_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	if m.GetDefinedByEntityId() == StaffEntity {
+		p.addf("defined_by_entity_id is for a client entity; empty when our team defined the person")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+var proposalRE = regexp.MustCompile(`^prop:[1-9][0-9]*$`)
+
+// FaceProposal checks an analysis.face_proposals.v1 record. Since v1.9.0.
+func FaceProposal(m *analysisv1.FaceProposal, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !proposalRE.MatchString(m.GetProposalId()) {
+		p.addf("proposal_id %q: want prop:<n>", m.GetProposalId())
+	}
+	for field, v := range map[string]string{"group_id": m.GetGroupId(), "into_group_id": m.GetIntoGroupId()} {
+		if v != "" && !groupRE.MatchString(v) {
+			p.addf("%s %q is not fg:<N>", field, v)
+		}
+	}
+	if f := m.GetFaceId(); f != "" && !faceRE.MatchString(f) {
+		p.addf("face_id %q is not face:<n>", f)
+	}
+	if v := m.GetPersonId(); v != "" && !personRE.MatchString(v) {
+		p.addf("person_id %q is not person:<n>", v)
+	}
+	if a := m.GetAccountId(); a != "" && checkID(&p, r, "account_id", a, "", opt) != "account" {
+		p.addf("account_id %q is not an account", a)
+	}
+	if !in01(m.GetScore()) {
+		p.addf("score %v outside 0-1", m.GetScore())
+	}
+	oneTarget := (m.GetFaceId() == "") != (m.GetGroupId() == "")
+	switch m.GetKind() {
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_UNSPECIFIED:
+		p.addf("kind unspecified")
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_MERGE:
+		if m.GetGroupId() == "" || m.GetIntoGroupId() == "" || m.GetGroupId() == m.GetIntoGroupId() {
+			p.addf("MERGE needs group_id and a different into_group_id")
+		}
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_POSSIBLE_MATCH, analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_CONFIRM_LINK:
+		if !oneTarget || m.GetPersonId() == "" {
+			p.addf("%s needs a face or a group, and person_id", m.GetKind())
+		}
+	case analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_SEED:
+		if m.GetAccountId() == "" {
+			p.addf("SEED needs account_id")
+		}
+	}
+	confirm := m.GetKind() == analysisv1.FaceProposalKind_FACE_PROPOSAL_KIND_CONFIRM_LINK
+	if e := m.GetLinkEntityId(); confirm == (e == "") || e == StaffEntity {
+		p.addf("link_entity_id: a client entity on CONFIRM_LINK, empty otherwise")
+	}
+	decided := false
+	switch m.GetState() {
+	case analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_UNSPECIFIED:
+		p.addf("state unspecified")
+	case analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_ACCEPTED, analysisv1.FaceProposalState_FACE_PROPOSAL_STATE_REJECTED:
+		decided = true
+	}
+	if decided != (m.GetDecidedAt() != nil) {
+		p.addf("decided_at is set exactly when accepted or rejected")
+	}
+	if a := m.GetDecidedByActionId(); a != "" && (!decided || !uuidRE.MatchString(a)) {
+		p.addf("decided_by_action_id %q: a face action's UUID, once decided", a)
+	}
+	if m.GetCreatedAt() == nil {
+		p.addf("created_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version must be positive")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+var uuidRE = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// StaffEntity is FaceAction.actor_entity_id for our admin and team.
+const StaffEntity = "securebrand"
+
+// FaceAction checks a portal.face_actions.v1 record. Since v1.9.0.
+func FaceAction(m *portalv1.FaceAction, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want a lower-case UUID", m.GetActionId())
+	}
+	if m.GetOccurredAt() == nil {
+		p.addf("occurred_at missing")
+	}
+	if u := m.GetActorUserId(); u == "" || strings.Contains(u, "@") {
+		p.addf("actor_user_id must be the opaque user ID, never empty or an e-mail address")
+	}
+	staff := false
+	switch m.GetActorRole() {
+	case portalv1.ActorRole_ACTOR_ROLE_UNSPECIFIED:
+		p.addf("actor_role unspecified")
+	case portalv1.ActorRole_ACTOR_ROLE_STAFF_ADMIN, portalv1.ActorRole_ACTOR_ROLE_STAFF_TEAM:
+		staff = true
+	}
+	if e := m.GetActorEntityId(); e == "" || (e == StaffEntity) != staff {
+		p.addf("actor_entity_id %q: %q for our admin and team, the organisation's ID otherwise", e, StaffEntity)
+	}
+	if s := m.GetSurface(); s != "portal" && s != "staff_console" {
+		p.addf("surface %q: want portal or staff_console", s)
+	}
+	if m.GetClientBuild() == "" {
+		p.addf("client_build empty")
+	}
+	for _, f := range m.GetFaceIds() {
+		if !faceRE.MatchString(f) {
+			p.addf("face_ids: %q is not face:<n>", f)
+		}
+	}
+	for _, g := range m.GetGroupIds() {
+		if !groupRE.MatchString(g) {
+			p.addf("group_ids: %q is not fg:<N>", g)
+		}
+	}
+	for field, g := range map[string]string{"target_group_id": m.GetTargetGroupId(), "from_group_id": m.GetFromGroupId()} {
+		if g != "" && !groupRE.MatchString(g) {
+			p.addf("%s %q is not fg:<N>", field, g)
+		}
+	}
+	for field, v := range map[string]string{"person_id": m.GetPersonId(), "target_person_id": m.GetTargetPersonId(), "from_person_id": m.GetFromPersonId()} {
+		if v != "" && !personRE.MatchString(v) {
+			p.addf("%s %q is not person:<n>", field, v)
+		}
+	}
+	faces, groups := len(m.GetFaceIds()), len(m.GetGroupIds())
+	oneFaceOrGroup := (faces == 1) != (groups == 1) && faces+groups == 1
+	switch m.GetAction() {
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_UNSPECIFIED:
+		p.addf("action unspecified")
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_LINK, portalv1.FaceActionType_FACE_ACTION_TYPE_UNLINK:
+		if !oneFaceOrGroup || m.GetPersonId() == "" {
+			p.addf("%s needs one face or one group, and person_id", m.GetAction())
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_DEFINE:
+		if (faces > 0) == (groups > 0) || groups > 1 {
+			p.addf("DEFINE needs faces or one group")
+		}
+		if !uuidRE.MatchString(m.GetPersonRef()) || strings.TrimSpace(m.GetDisplayName()) == "" {
+			p.addf("DEFINE needs person_ref (a UUID) and display_name")
+		}
+		if a := m.GetSeedAccountId(); a != "" {
+			if !staff {
+				p.addf("only our admin and team seed from an account")
+			}
+			if checkID(&p, r, "seed_account_id", a, "", opt) != "account" {
+				p.addf("seed_account_id %q is not an account", a)
+			}
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_GROUPS:
+		if groups == 0 || m.GetTargetGroupId() == "" {
+			p.addf("MERGE_GROUPS needs group_ids and target_group_id")
+		}
+		for _, g := range m.GetGroupIds() {
+			if g == m.GetTargetGroupId() {
+				p.addf("MERGE_GROUPS: %s is both a source and the target", g)
+			}
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS:
+		if !staff {
+			p.addf("only our admin and team merge people")
+		}
+		if m.GetPersonId() == "" || m.GetTargetPersonId() == "" || m.GetPersonId() == m.GetTargetPersonId() {
+			p.addf("MERGE_PERSONS needs person_id and a different target_person_id")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_MOVE:
+		if faces != 1 || (m.GetFromGroupId() == "") == (m.GetFromPersonId() == "") {
+			p.addf("MOVE needs one face and one of from_group_id or from_person_id")
+		}
+		if m.GetTargetGroupId() != "" && m.GetTargetPersonId() != "" {
+			p.addf("MOVE takes one target at most")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_NOT_A_FACE:
+		if faces == 0 {
+			p.addf("NOT_A_FACE needs face_ids")
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_ACCEPT, portalv1.FaceActionType_FACE_ACTION_TYPE_REJECT:
+		if m.GetProposalId() == "" {
+			p.addf("%s needs proposal_id", m.GetAction())
+		}
+	case portalv1.FaceActionType_FACE_ACTION_TYPE_UNDO:
+		if !uuidRE.MatchString(m.GetUndoneActionId()) || m.GetUndoneActionId() == m.GetActionId() {
+			p.addf("UNDO needs undone_action_id, another action's UUID")
+		}
 	}
 	return p.Err()
 }

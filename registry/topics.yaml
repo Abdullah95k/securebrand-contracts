@@ -29,4 +29,9 @@ topics:
   - {topic: analysis.keyword_variants.v1, type: securebrand.analysis.v1.KeywordVariants, key: source keyword id, cleanup: compact}
   - {topic: analysis.candidate_score.v1, type: securebrand.analysis.v1.CandidateScore, key: "target platform + account reference", cleanup: compact}
   - {topic: analysis.discovered_keywords.v1, type: securebrand.analysis.v1.DiscoveredKeyword, key: keyword id, cleanup: compact}
+  - {topic: analysis.media_faces.v1,     type: securebrand.analysis.v1.MediaFaces,      key: media id, cleanup: compact}
+  - {topic: analysis.face_groups.v1,     type: securebrand.analysis.v1.FaceGroup,       key: group id, cleanup: compact}
+  - {topic: analysis.persons.v1,         type: securebrand.analysis.v1.Person,          key: person id, cleanup: compact}
+  - {topic: analysis.face_proposals.v1,  type: securebrand.analysis.v1.FaceProposal,    key: proposal id, cleanup: compact}
+  - {topic: portal.face_actions.v1,      type: securebrand.portal.v1.FaceAction,        key: action id}
   - {topic: lifecycle.erasure.v1,        type: securebrand.lifecycle.v1.Erasure,        key: subject id, cleanup: compact}
