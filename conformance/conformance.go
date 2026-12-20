@@ -660,3 +660,76 @@ func TopicUpdate(m *analysisv1.TopicUpdate, opt Options) error {
 	}
 	return p.Err()
 }
+
+// variantLanguages are the languages a keyword variant may carry.
+var variantLanguages = map[string]bool{"ar": true, "ar-Latn": true, "ckb": true, "kmr": true, "en": true}
+
+// KeywordVariants checks an analysis.keyword_variants.v1 record (not a
+// tombstone). Since v1.3.0.
+func KeywordVariants(m *analysisv1.KeywordVariants, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	id := m.GetKeywordId()
+	if !contracts.ValidKeywordID(id) {
+		p.addf("keyword_id %q is not contracts.KeywordID's form", id)
+	} else if want := contracts.KeywordID(m.GetGroup(), m.GetLanguage(), m.GetSpelling()); id != want {
+		p.addf("keyword_id %q differs from KeywordID(group, language, spelling) %q", id, want)
+	}
+	seen := map[string]bool{}
+	for i, v := range m.GetVariants() {
+		if !variantLanguages[v.GetLanguage()] {
+			p.addf("variants[%d].language %q: want ar, ar-Latn, ckb, kmr or en", i, v.GetLanguage())
+		}
+		if v.GetKind() == analysisv1.VariantKind_VARIANT_KIND_UNSPECIFIED {
+			p.addf("variants[%d].kind unspecified", i)
+		}
+		if want := contracts.KeywordID(m.GetGroup(), v.GetLanguage(), v.GetSpelling()); v.GetKeywordId() != want {
+			p.addf("variants[%d].keyword_id %q differs from KeywordID(group, language, spelling) %q", i, v.GetKeywordId(), want)
+		}
+		if v.GetKeywordId() == id {
+			p.addf("variants[%d] is the keyword itself", i)
+		}
+		if seen[v.GetKeywordId()] {
+			p.addf("variants[%d].keyword_id %q repeated", i, v.GetKeywordId())
+		}
+		seen[v.GetKeywordId()] = true
+	}
+	if m.GetInputHash() == "" {
+		p.addf("input_hash empty")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// CandidateScore checks an analysis.candidate_score.v1 event. Since v1.3.0.
+func CandidateScore(m *analysisv1.CandidateScore, opt Options) error {
+	var p Problems
+	r, _ := Load()
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if r.platformStatus(m.GetTargetPlatform()) == "" {
+		p.addf("target_platform %q not in the registry", m.GetTargetPlatform())
+	}
+	if m.GetAccount() == nil {
+		p.addf("account missing")
+	} else if a := m.GetAccount().GetPlatform(); a != m.GetTargetPlatform() {
+		p.addf("account.platform %q differs from target_platform %q", a, m.GetTargetPlatform())
+	}
+	checkRef(&p, r, "account", m.GetAccount(), opt)
+	if m.GetRelevance() == nil {
+		p.addf("relevance missing")
+	}
+	for i, id := range m.GetRelevance().GetMatchedKeywordIds() {
+		if !contracts.ValidKeywordID(id) {
+			p.addf("relevance.matched_keyword_ids[%d] %q is not contracts.KeywordID's form", i, id)
+		}
+	}
+	if m.GetScoredAt() == nil {
+		p.addf("scored_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}

@@ -137,6 +137,14 @@ message ItemAnalysis {
   string routing = 31;
   repeated string matched_entity_ids = 32;
   Provenance provenance = 33;
+  // The author's and the account's handle and display name, as the content
+  // record that was analysed carried them (AccountRef.handle and
+  // display_name; owner D-092). Empty when the platform hid the author.
+  // Since v1.3.0.
+  string author_handle = 34;
+  string author_name = 35;
+  string account_handle = 36;
+  string account_name = 37;
 }
 
 message Logo {
@@ -174,6 +182,10 @@ message MediaAnalysis {
   string ad_type = 20;
   repeated string legal = 21;
   Provenance provenance = 22;
+  // The account's handle and display name, as its content record carried
+  // them (owner D-092). Since v1.3.0.
+  string account_handle = 23;
+  string account_name = 24;
 }
 
 // AuthorFlag says an author's bot level changed (topic analysis.author.v1,
@@ -192,6 +204,10 @@ message AuthorFlag {
   // network, fast_replies, spam, breadth, no_sleep.
   repeated string reasons = 6;
   google.protobuf.Timestamp scored_at = 7;
+  // The author's handle and display name, as the latest content record
+  // carried them (owner D-092). Since v1.3.0.
+  string author_handle = 8;
+  string author_name = 9;
 }
 
 // TopicUpdate says the topic list changed (topic analysis.topic.v1, key:
@@ -209,4 +225,68 @@ message TopicUpdate {
   string merged_into = 7;
   string taxonomy_version = 8;
   google.protobuf.Timestamp updated_at = 9;
+}
+
+// KeywordVariants is every variant analysis made for one keyword of the shared
+// keyword list (owner D-092): dialect spellings, Arabizi, nicknames, common
+// misspellings, Kurdish forms and hashtags. Topic
+// analysis.keyword_variants.v1, compacted, keyed by the source keyword's ID;
+// the latest record per keyword is the whole set. When a keyword leaves the
+// list, analysis writes a tombstone (the key with no value). Collectors match
+// and search with the variants as with the keyword itself. Since v1.3.0.
+message KeywordVariants {
+  string event_id = 1;
+  // contracts.KeywordID(group, language, spelling) of the source keyword.
+  string keyword_id = 2;
+  // The source keyword as the list stores it, and its group and language.
+  string spelling = 3;
+  string group = 4;
+  string language = 5;
+  repeated KeywordVariant variants = 6;
+  // A hash of what the variants were made from: an unchanged hash means no
+  // new run.
+  string input_hash = 7;
+  Provenance provenance = 8;
+}
+
+// KeywordVariant is one variant of a keyword. Since v1.3.0.
+message KeywordVariant {
+  // contracts.KeywordID(source group, language, spelling): matches made with
+  // a variant report this ID, and keyword_id above names the keyword it
+  // stands for.
+  string keyword_id = 1;
+  string spelling = 2;
+  // ar, ckb, kmr, en; Arabizi (Arabic in Latin letters) is ar-Latn.
+  string language = 3;
+  VariantKind kind = 4;
+}
+
+// VariantKind is how a variant differs from its keyword. Since v1.3.0.
+enum VariantKind {
+  VARIANT_KIND_UNSPECIFIED = 0;
+  VARIANT_KIND_DIALECT = 1;
+  VARIANT_KIND_ARABIZI = 2;
+  VARIANT_KIND_NICKNAME = 3;
+  VARIANT_KIND_MISSPELLING = 4;
+  VARIANT_KIND_KURDISH = 5;
+  VARIANT_KIND_HASHTAG = 6;
+}
+
+// CandidateScore is analysis's relevance score for one discovery candidate
+// (discovery.candidate.v1): how close the account's bio and recent posts are
+// to the tracked topics, plus Iraq signals and keyword hits. Topic
+// analysis.candidate_score.v1, compacted, keyed as the candidate is (target
+// platform + account reference); the latest score per account counts.
+// Collectors order their checks by it; nothing is dropped for a low score
+// (owner D-092). Since v1.3.0.
+message CandidateScore {
+  string event_id = 1;
+  string target_platform = 2;
+  securebrand.content.v1.AccountRef account = 3;
+  // Score, matched keyword IDs and rules, as on the candidate.
+  securebrand.content.v1.Relevance relevance = 4;
+  // The topic IDs the account is closest to, closest first.
+  repeated string topics = 5;
+  google.protobuf.Timestamp scored_at = 6;
+  Provenance provenance = 7;
 }

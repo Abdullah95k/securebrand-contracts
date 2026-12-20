@@ -2,6 +2,26 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.3.0, 20 December 2026
+
+Additions only; every v1.2.0 record is still valid. From the owner's 20 Dec decisions (D-092: real names instead of codes, every kind of discovery on) and the analysis session's plan for them.
+
+- Names on analysis results:
+  - `ItemAnalysis.author_handle`, `author_name`, `account_handle` and `account_name` (34 to 37);
+  - `MediaAnalysis.account_handle` and `account_name` (23, 24);
+  - `AuthorFlag.author_handle` and `author_name` (8, 9).
+  They hold the handle and display name the analysed content record carried (`AccountRef.handle` and `display_name`), and stay empty when the platform hid the author.
+- `KeywordVariants` and `KeywordVariant`, on the new compacted topic `analysis.keyword_variants.v1`, keyed by the source keyword's ID:
+  - analysis's variants of each keyword on the shared list: dialect, Arabizi (`ar-Latn`), nickname, misspelling, Kurdish (`ckb`, `kmr`) and hashtag (`VariantKind`);
+  - each variant's own `contracts.KeywordID`, made with the source keyword's group;
+  - a removed keyword is a tombstone.
+- `CandidateScore`, on the new compacted topic `analysis.candidate_score.v1`, keyed as the candidate is (target platform and account reference). It carries analysis's `Relevance` for a discovery candidate and the topics the account is closest to. Collectors order their checks by it and drop nothing.
+- New checks `conformance.KeywordVariants` and `conformance.CandidateScore`, each with a synthetic sample:
+  - IDs must be `KeywordID`'s;
+  - variants need a kind and a known language, and must differ from the keyword and from each other;
+  - a score's account must be on its target platform, and it needs relevance and provenance.
+- The shared keyword list lives with the platform: one `term<TAB>language` per line, delivered to each service as the Secret `keyword-list` (key `keywords.tsv`) from the owner's GitHub secret. It is never kept in a repository.
+
 ## v1.2.0, 6 November 2026
 
 Conformance only; no schema change. Asked for by the analysis session for its contract adoption (REQ-022).

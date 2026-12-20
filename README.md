@@ -27,7 +27,7 @@ It was built from every collector's field inventory and contract notes (fbs, igs
 | `proto/securebrand/discovery/v1/` | Candidate: the one hand-off for accounts any discovery source finds |
 | `proto/securebrand/coverage/v1/` | JobCoverage: what each job did and didn't get, and why |
 | `proto/securebrand/registry/v1/` | AccountRequest: one way to ask any collector to add, change or pause an account |
-| `proto/securebrand/analysis/v1/` | What analysis produces: ItemAnalysis, MediaAnalysis, AuthorFlag, TopicUpdate |
+| `proto/securebrand/analysis/v1/` | What analysis produces: ItemAnalysis, MediaAnalysis, AuthorFlag, TopicUpdate, KeywordVariants, CandidateScore |
 | `proto/securebrand/lifecycle/v1/` | Erasure: **dormant**, published only on the owner's written order |
 | `registry/` | Platform codes, topics and documented `extras` keys |
 | `gen/go/` | Go code generated from `proto/` (`buf generate`) |
@@ -142,7 +142,7 @@ Posts and comments are separate (the owner's decision), and counts are separate 
 
 ### 12. What analysis produces
 
-`securebrand.analysis.v1` is part of the contract, because ClickHouse, the alert engine and the client app read it. `ItemAnalysis` (topic `analysis.result.v1`) carries the item's contract IDs (content, account, post, parent, author), the version of the item that was analysed, sentiment, entities, topics, intent, risk labels, the bot level, and why it went to the real-time lane (for the alert engine). `MediaAnalysis`, `AuthorFlag` (keyed by the author's account ID) and `TopicUpdate` complete it. The highest `analysis_version` of an item wins.
+`securebrand.analysis.v1` is part of the contract, because ClickHouse, the alert engine and the client app read it. `ItemAnalysis` (topic `analysis.result.v1`) carries the item's contract IDs (content, account, post, parent, author), the version of the item that was analysed, sentiment, entities, topics, intent, risk labels, the bot level, and why it went to the real-time lane (for the alert engine). `MediaAnalysis`, `AuthorFlag` (keyed by the author's account ID) and `TopicUpdate` complete it. The highest `analysis_version` of an item wins. Since v1.3.0 the results also carry the author's and account's handle and display name. For discovery there are two compacted topics. `KeywordVariants` (`analysis.keyword_variants.v1`) holds each keyword's dialect, Arabizi, nickname, misspelling, Kurdish and hashtag variants, and collectors search and match with them. `CandidateScore` (`analysis.candidate_score.v1`) holds analysis's relevance for each discovery candidate, and collectors order their checks by it.
 
 ## The rules collectors follow
 
@@ -189,7 +189,7 @@ igs and analysis must delete their local `securebrand.content.v1` when they adop
 
 Each collector session confirms its mapping, and the owner decides the points marked **owner**.
 
-1. **Shared keyword list:** where it lives (a file in this repository, or a small platform service). The seed is fbs's `iraq.yaml`. **Owner**, with the master. Its IDs are settled: `contracts.KeywordID` (v1.1.0).
+1. **Shared keyword list:** settled (v1.3.0). It lives with the platform, never in a repository: one `term<TAB>language` per line, delivered to each service as the Secret `keyword-list` (key `keywords.tsv`) from the owner's GitHub secret. Its IDs are `contracts.KeywordID` (v1.1.0), and analysis publishes its variants on `analysis.keyword_variants.v1`.
 2. **Instagram highlight items** are published only after one real read-only check shows logged-out Instagram serves them (igs).
 3. **Adoption:** each service adopts v1.0.0 in its own request from the owner, and the platform registers the subjects once production is up.
 
