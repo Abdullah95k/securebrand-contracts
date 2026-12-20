@@ -720,6 +720,59 @@ func KeywordVariants(m *analysisv1.KeywordVariants, opt Options) error {
 	return p.Err()
 }
 
+// DiscoveredKeyword checks an analysis.discovered_keywords.v1 record (not a
+// tombstone). Since v1.7.0.
+func DiscoveredKeyword(m *analysisv1.DiscoveredKeyword, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if m.GetSpelling() == "" {
+		p.addf("spelling empty")
+	}
+	id := m.GetKeywordId()
+	if !contracts.ValidKeywordID(id) {
+		p.addf("keyword_id %q is not contracts.KeywordID's form", id)
+	} else if want := contracts.KeywordID(m.GetGroup(), m.GetLanguage(), m.GetSpelling()); id != want {
+		p.addf("keyword_id %q differs from KeywordID(group, language, spelling) %q", id, want)
+	}
+	if !variantLanguages[m.GetLanguage()] {
+		p.addf("language %q: want ar, ar-Latn, ckb, kmr or en", m.GetLanguage())
+	}
+	if !scripts[m.GetScript()] {
+		p.addf("script %q: want arabic, latin or empty", m.GetScript())
+	}
+	switch src := m.GetSource(); {
+	case src == analysisv1.DiscoverySource_DISCOVERY_SOURCE_UNSPECIFIED:
+		p.addf("source unspecified")
+	case src == analysisv1.DiscoverySource_DISCOVERY_SOURCE_PINNED && !m.GetPinned():
+		p.addf("source pinned but pinned is false")
+	}
+	if sc := m.GetScore(); sc < 0 || sc > 1 {
+		p.addf("score %v outside 0 to 1", sc)
+	}
+	if m.GetPinned() && m.GetExpiresAt() != nil {
+		p.addf("a pinned term has no expires_at")
+	}
+	if !m.GetPinned() && m.GetExpiresAt() == nil {
+		p.addf("expires_at missing on a term that isn't pinned")
+	}
+	if m.GetFirstSeenAt() == nil {
+		p.addf("first_seen_at missing")
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	}
+	if m.GetVersion() == 0 {
+		p.addf("version 0: start at 1")
+	}
+	if t := m.GetEvidence().GetTrend(); t < 0 {
+		p.addf("evidence.trend %v below 0", t)
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
 // CandidateScore checks an analysis.candidate_score.v1 event. Since v1.3.0.
 func CandidateScore(m *analysisv1.CandidateScore, opt Options) error {
 	var p Problems

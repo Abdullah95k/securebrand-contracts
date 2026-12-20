@@ -23,23 +23,24 @@ var check = map[string]struct {
 	new   func() proto.Message
 	check func(proto.Message, Options) error
 }{
-	"post":             {func() proto.Message { return &contentv1.Post{} }, func(m proto.Message, o Options) error { return Post(m.(*contentv1.Post), o) }},
-	"comment":          {func() proto.Message { return &contentv1.Comment{} }, func(m proto.Message, o Options) error { return Comment(m.(*contentv1.Comment), o) }},
-	"account":          {func() proto.Message { return &contentv1.Account{} }, func(m proto.Message, o Options) error { return Account(m.(*contentv1.Account), o) }},
-	"account_snapshot": {func() proto.Message { return &contentv1.AccountSnapshot{} }, func(m proto.Message, o Options) error { return AccountSnapshot(m.(*contentv1.AccountSnapshot), o) }},
-	"metrics":          {func() proto.Message { return &contentv1.Metrics{} }, func(m proto.Message, o Options) error { return Metrics(m.(*contentv1.Metrics), o) }},
-	"media":            {func() proto.Message { return &contentv1.Media{} }, func(m proto.Message, o Options) error { return Media(m.(*contentv1.Media), o) }},
-	"media_ready":      {func() proto.Message { return &mediav1.MediaReady{} }, func(m proto.Message, o Options) error { return MediaReady(m.(*mediav1.MediaReady), o) }},
-	"candidate":        {func() proto.Message { return &discoveryv1.Candidate{} }, func(m proto.Message, o Options) error { return Candidate(m.(*discoveryv1.Candidate), o) }},
-	"playlist":         {func() proto.Message { return &contentv1.Playlist{} }, func(m proto.Message, o Options) error { return Playlist(m.(*contentv1.Playlist), o) }},
-	"item_analysis":    {func() proto.Message { return &analysisv1.ItemAnalysis{} }, func(m proto.Message, o Options) error { return ItemAnalysis(m.(*analysisv1.ItemAnalysis), o) }},
-	"media_processed":  {func() proto.Message { return &mediav1.MediaProcessed{} }, func(m proto.Message, o Options) error { return MediaProcessed(m.(*mediav1.MediaProcessed), o) }},
-	"media_deleted":    {func() proto.Message { return &mediav1.MediaDeleted{} }, func(m proto.Message, o Options) error { return MediaDeleted(m.(*mediav1.MediaDeleted), o) }},
-	"media_analysis":   {func() proto.Message { return &analysisv1.MediaAnalysis{} }, func(m proto.Message, o Options) error { return MediaAnalysis(m.(*analysisv1.MediaAnalysis), o) }},
-	"author_flag":      {func() proto.Message { return &analysisv1.AuthorFlag{} }, func(m proto.Message, o Options) error { return AuthorFlag(m.(*analysisv1.AuthorFlag), o) }},
-	"topic_update":     {func() proto.Message { return &analysisv1.TopicUpdate{} }, func(m proto.Message, o Options) error { return TopicUpdate(m.(*analysisv1.TopicUpdate), o) }},
-	"keyword_variants": {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
-	"candidate_score":  {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
+	"post":               {func() proto.Message { return &contentv1.Post{} }, func(m proto.Message, o Options) error { return Post(m.(*contentv1.Post), o) }},
+	"comment":            {func() proto.Message { return &contentv1.Comment{} }, func(m proto.Message, o Options) error { return Comment(m.(*contentv1.Comment), o) }},
+	"account":            {func() proto.Message { return &contentv1.Account{} }, func(m proto.Message, o Options) error { return Account(m.(*contentv1.Account), o) }},
+	"account_snapshot":   {func() proto.Message { return &contentv1.AccountSnapshot{} }, func(m proto.Message, o Options) error { return AccountSnapshot(m.(*contentv1.AccountSnapshot), o) }},
+	"metrics":            {func() proto.Message { return &contentv1.Metrics{} }, func(m proto.Message, o Options) error { return Metrics(m.(*contentv1.Metrics), o) }},
+	"media":              {func() proto.Message { return &contentv1.Media{} }, func(m proto.Message, o Options) error { return Media(m.(*contentv1.Media), o) }},
+	"media_ready":        {func() proto.Message { return &mediav1.MediaReady{} }, func(m proto.Message, o Options) error { return MediaReady(m.(*mediav1.MediaReady), o) }},
+	"candidate":          {func() proto.Message { return &discoveryv1.Candidate{} }, func(m proto.Message, o Options) error { return Candidate(m.(*discoveryv1.Candidate), o) }},
+	"playlist":           {func() proto.Message { return &contentv1.Playlist{} }, func(m proto.Message, o Options) error { return Playlist(m.(*contentv1.Playlist), o) }},
+	"item_analysis":      {func() proto.Message { return &analysisv1.ItemAnalysis{} }, func(m proto.Message, o Options) error { return ItemAnalysis(m.(*analysisv1.ItemAnalysis), o) }},
+	"media_processed":    {func() proto.Message { return &mediav1.MediaProcessed{} }, func(m proto.Message, o Options) error { return MediaProcessed(m.(*mediav1.MediaProcessed), o) }},
+	"media_deleted":      {func() proto.Message { return &mediav1.MediaDeleted{} }, func(m proto.Message, o Options) error { return MediaDeleted(m.(*mediav1.MediaDeleted), o) }},
+	"media_analysis":     {func() proto.Message { return &analysisv1.MediaAnalysis{} }, func(m proto.Message, o Options) error { return MediaAnalysis(m.(*analysisv1.MediaAnalysis), o) }},
+	"author_flag":        {func() proto.Message { return &analysisv1.AuthorFlag{} }, func(m proto.Message, o Options) error { return AuthorFlag(m.(*analysisv1.AuthorFlag), o) }},
+	"topic_update":       {func() proto.Message { return &analysisv1.TopicUpdate{} }, func(m proto.Message, o Options) error { return TopicUpdate(m.(*analysisv1.TopicUpdate), o) }},
+	"keyword_variants":   {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
+	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
+	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -198,6 +199,30 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"media author on a post ID", "media_analysis.tt.json", "author_id kind", func(m proto.Message) {
 			m.(*analysisv1.MediaAnalysis).AuthorId = "tt:post:7400000000000000001"
+		}},
+		{"discovered term ID not its spelling's", "discovered_keyword.json", "differs from KeywordID(group, language, spelling)", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Spelling = "#قطع_الكهرباء"
+		}},
+		{"discovered term without a source", "discovered_keyword.json", "source unspecified", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Source = analysisv1.DiscoverySource_DISCOVERY_SOURCE_UNSPECIFIED
+		}},
+		{"discovered term score above 1", "discovered_keyword.json", "outside 0 to 1", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Score = 1.5
+		}},
+		{"discovered term without expiry", "discovered_keyword.json", "expires_at missing", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).ExpiresAt = nil
+		}},
+		{"pinned term with an expiry", "discovered_keyword.json", "a pinned term has no expires_at", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Pinned = true
+		}},
+		{"pinned source on an unpinned term", "discovered_keyword.json", "source pinned but pinned is false", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Source = analysisv1.DiscoverySource_DISCOVERY_SOURCE_PINNED
+		}},
+		{"discovered term version 0", "discovered_keyword.json", "start at 1", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Version = 0
+		}},
+		{"discovered term in an unknown language", "discovered_keyword.json", "want ar, ar-Latn", func(m proto.Message) {
+			m.(*analysisv1.DiscoveredKeyword).Language = "fa"
 		}},
 		{"variant in an unknown script", "keyword_variants.json", "want arabic, latin", func(m proto.Message) {
 			m.(*analysisv1.KeywordVariants).Variants[0].Script = "cyrillic"
