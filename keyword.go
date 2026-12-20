@@ -1,6 +1,8 @@
 package contracts
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"regexp"
 	"strings"
 	"unicode"
@@ -113,4 +115,72 @@ func ValidKeywordID(id string) bool {
 	}
 	parts := strings.SplitN(id, ":", 3)
 	return FoldKeyword(parts[2]) == parts[2]
+}
+
+// KeywordGroup is the group a keyword-list line without one gets, so every
+// service derives the same KeywordID (v1.5.0). The list's optional third
+// column wins when set (and goes through KeywordGroup too, so "Baghdad"
+// becomes "baghdad").
+//
+//   - A term whose fold is ASCII becomes a slug: lower case, every run of
+//     other characters one "-" ("Zain Iraq" → "zain-iraq").
+//   - Any other term (Arabic, Kurdish) becomes "k-" and the first 12 hex
+//     digits of the SHA-256 of its fold: stable, but not readable. Give such
+//     terms a group in the list to tie them to their Latin spelling
+//     (بغداد and Baghdad both under "baghdad").
+//
+// An empty term has no group ("").
+func KeywordGroup(term string) string {
+	f := FoldKeyword(term)
+	if f == "" {
+		return ""
+	}
+	var b strings.Builder
+	dash := false
+	for _, r := range f {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			dash = false
+			b.WriteRune(r)
+		case r < 0x80:
+			dash = true
+		default:
+			sum := sha256.Sum256([]byte(f))
+			return "k-" + hex.EncodeToString(sum[:6])
+		}
+	}
+	if b.Len() == 0 {
+		sum := sha256.Sum256([]byte(f))
+		return "k-" + hex.EncodeToString(sum[:6])
+	}
+	return b.String()
+}
+
+// ParseKeywordLine reads one line of the shared keyword list
+// (keywords.tsv: "term<TAB>language[<TAB>group]"). Blank lines and lines
+// starting with "#" give ok false, as does a line without a term or a
+// language. The language is lower-cased; the group is the third column or,
+// when it is missing or empty, the term, through KeywordGroup. So
+// KeywordID(group, language, term) is always valid.
+func ParseKeywordLine(line string) (term, language, group string, ok bool) {
+	line = strings.TrimRight(line, "\r\n")
+	if strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#") {
+		return "", "", "", false
+	}
+	cols := strings.Split(line, "\t")
+	if len(cols) < 2 {
+		return "", "", "", false
+	}
+	term, language = strings.TrimSpace(cols[0]), asciiLower(cols[1])
+	if term == "" || language == "" {
+		return "", "", "", false
+	}
+	g := term
+	if len(cols) > 2 && strings.TrimSpace(cols[2]) != "" {
+		g = cols[2]
+	}
+	return term, language, KeywordGroup(g), true
 }

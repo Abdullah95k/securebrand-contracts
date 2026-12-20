@@ -2,6 +2,16 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.5.0, 20 December 2026
+
+Helpers only; no schema change. The analysis session found that "without a group, the term is its own group" (v1.4.0) gives an invalid `KeywordID` for any term that isn't one ASCII word, which is most of the Arabic and Kurdish list.
+
+- `contracts.KeywordGroup(term)`: the group for a keyword-list line without one, the same in every service.
+  - An ASCII term becomes a slug ("Zain Iraq" → `zain-iraq`).
+  - Any other term becomes `k-` and 12 hex digits of the SHA-256 of its fold.
+  - A group given in the list goes through it too ("Baghdad" → `baghdad`).
+- `contracts.ParseKeywordLine(line)`: reads one `keywords.tsv` line (`term<TAB>language[<TAB>group]`), skips blank and `#` lines, and returns a group that always makes a valid `KeywordID`.
+
 ## v1.4.0, 20 December 2026
 
 Additions only; every v1.3.0 record is still valid. The analysis session's proposal for the owner's "show how each match was found" (D-092), which arrived after v1.3.0 was out.
