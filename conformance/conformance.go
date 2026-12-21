@@ -1573,3 +1573,114 @@ func AudienceMix(m *analysisv1.AudienceMix, opt Options) error {
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
+
+// ClientSources checks a portal.client_sources.v1 record (D-102). Since
+// v1.13.0.
+func ClientSources(m *portalv1.ClientSources, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetClientId()) {
+		p.addf("client_id %q: want the organisation's lower-case UUID", m.GetClientId())
+	}
+	if m.GetSentAt() == nil {
+		p.addf("sent_at missing")
+	}
+	if m.GetClosed() && len(m.GetAccounts()) > 0 {
+		p.addf("a closed client has no accounts")
+	}
+	prev := ""
+	for i, a := range m.GetAccounts() {
+		field := fmt.Sprintf("accounts[%d]", i)
+		id := a.GetAccountId()
+		if kind := checkID(&p, r, field, id, "", opt); kind != "" && kind != "account" {
+			p.addf("%s %q: want <platform>:account:<native id>", field, id)
+		}
+		if strings.Contains(id, ":account:erased:") {
+			p.addf("%s: an erased account's replacement ID is never a source", field)
+		}
+		if _, ok := portalv1.SourceRole_name[int32(a.GetRole())]; !ok {
+			p.addf("%s: role %d is not in SourceRole", field, a.GetRole())
+		} else if a.GetRole() == portalv1.SourceRole_SOURCE_ROLE_UNSPECIFIED {
+			p.addf("%s: role unspecified", field)
+		}
+		if i > 0 && id <= prev {
+			p.addf("%s: accounts must be sorted, each once (%q after %q)", field, id, prev)
+		}
+		prev = id
+	}
+	return p.Err()
+}
+
+// FaceActionOutcome checks an analysis.face_action_outcomes.v1 record. Since
+// v1.13.0.
+func FaceActionOutcome(m *analysisv1.FaceActionOutcome, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want the action's lower-case UUID", m.GetActionId())
+	}
+	refused := m.GetResult() == analysisv1.FaceActionResult_FACE_ACTION_RESULT_REFUSED
+	_, resultKnown := analysisv1.FaceActionResult_name[int32(m.GetResult())]
+	_, reasonKnown := analysisv1.FaceActionRefusal_name[int32(m.GetReason())]
+	switch {
+	case !resultKnown:
+		p.addf("result %d is not in FaceActionResult", m.GetResult())
+	case !reasonKnown:
+		p.addf("reason %d is not in FaceActionRefusal", m.GetReason())
+	case m.GetResult() == analysisv1.FaceActionResult_FACE_ACTION_RESULT_UNSPECIFIED:
+		p.addf("result unspecified")
+	case refused && m.GetReason() == analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED:
+		p.addf("a refusal needs a reason")
+	case !refused && m.GetReason() != analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED:
+		p.addf("reason is for a refusal only")
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// ClientSourcesApplied checks an analysis.client_sources_applied.v1 record.
+// Since v1.13.0.
+func ClientSourcesApplied(m *analysisv1.ClientSourcesApplied, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetClientId()) {
+		p.addf("client_id %q: want the organisation's lower-case UUID", m.GetClientId())
+	}
+	state := m.GetState()
+	if _, ok := analysisv1.ClientSourcesState_name[int32(state)]; !ok {
+		p.addf("state %d is not in ClientSourcesState", state)
+	} else if state == analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_UNSPECIFIED {
+		p.addf("state unspecified")
+	}
+	if m.GetAppliedEventId() == "" {
+		if m.GetRejectedEventId() == "" {
+			p.addf("applied_event_id or rejected_event_id: one names the record answered")
+		}
+		if m.GetAccounts() > 0 || m.GetLeftOut() > 0 {
+			p.addf("no set is held, so accounts and left_out are 0")
+		}
+	} else if m.GetRejectedEventId() == m.GetAppliedEventId() {
+		p.addf("rejected_event_id is the applied record")
+	}
+	if state == analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_CLOSED && m.GetAccounts() > 0 {
+		p.addf("a closed client has no accounts")
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}

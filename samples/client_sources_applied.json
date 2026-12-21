@@ -1,0 +1,11 @@
+{
+  "event_id": "00000000-0000-4000-8000-0000000000aa:applied:1",
+  "client_id": "00000000-0000-4000-8000-0000000000aa",
+  "applied_event_id": "00000000-0000-4000-8000-0000000000aa:2026-12-21T01:00:00Z",
+  "state": "CLIENT_SOURCES_STATE_STORED",
+  "accounts": 2,
+  "left_out": 0,
+  "decided_at": "2026-12-21T01:00:02Z",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0",
+    "analyzed_at": "2026-12-21T01:00:02Z", "analysis_version": 1, "purpose": "current"}
+}

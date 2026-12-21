@@ -39,4 +39,7 @@ topics:
   - {topic: analysis.audience_mix.v1,    type: securebrand.analysis.v1.AudienceMix,     key: account id, cleanup: compact}
   - {topic: portal.keyword_actions.v1,   type: securebrand.portal.v1.KeywordAction,     key: action id}
   - {topic: portal.face_actions.v1,      type: securebrand.portal.v1.FaceAction,        key: action id}
+  - {topic: portal.client_sources.v1,    type: securebrand.portal.v1.ClientSources,     key: client id, cleanup: compact}
+  - {topic: analysis.face_action_outcomes.v1, type: securebrand.analysis.v1.FaceActionOutcome, key: action id, cleanup: compact}
+  - {topic: analysis.client_sources_applied.v1, type: securebrand.analysis.v1.ClientSourcesApplied, key: client id, cleanup: compact}
   - {topic: lifecycle.erasure.v1,        type: securebrand.lifecycle.v1.Erasure,        key: subject id, cleanup: compact}

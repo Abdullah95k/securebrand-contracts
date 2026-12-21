@@ -1,0 +1,10 @@
+{
+  "event_id": "00000000-0000-4000-8000-0000000000aa:2026-12-21T01:00:00Z",
+  "client_id": "00000000-0000-4000-8000-0000000000aa",
+  "accounts": [
+    {"account_id": "fb:account:100000000000001", "role": "SOURCE_ROLE_WATCHED"},
+    {"account_id": "ig:account:demo_page_1", "role": "SOURCE_ROLE_OWN"}
+  ],
+  "sent_at": "2026-12-21T01:00:00Z",
+  "closed": false
+}

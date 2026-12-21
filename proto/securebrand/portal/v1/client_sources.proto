@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package securebrand.portal.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1;portalv1";
+
+// ClientSources: one organisation's whole current set of sources (topic
+// portal.client_sources.v1, compacted, one partition, key: client_id). Since
+// v1.13.0 (owner D-102).
+//
+// Rules:
+// - A record replaces the client's whole set. sb-analysis stores it in one
+//   transaction and, while applying is on (analysis.client_sources.apply,
+//   off at first), applies it in the same transaction, replacing only the
+//   sources this topic made, and commits the offset after; a repeated
+//   record changes nothing. It keeps no earlier versions of a set; a page
+//   dropped from the set keeps its row, marked removed (account ID and role
+//   only), and stops counting (keep all data). That never covers an erased
+//   account: erasure deletes its row or moves it to the replacement ID, so
+//   the erased ID never stays.
+// - A record that fails conformance is passed over, never a stop: the
+//   organisation's last good set stays, sb-analysis alerts, and the
+//   acknowledgement names the record.
+// - sb-analysis acknowledges on analysis.client_sources_applied.v1. The
+//   portal widens an organisation's scope only on APPLIED with
+//   applied_event_id equal to its own latest record.
+// - closed true closes the client: no accounts, and the record stays the
+//   key's latest value. There is no tombstone on this topic, and a client
+//   missing from a pass is never removed. Closing keeps every row
+//   (D-098, "keep all data"): the client's sources stop counting.
+// - The topic is never a request to collect. Only pages already among the
+//   public pages are sent; getting a page collected is an account request.
+// - Every page an organisation lists is a source (D-102): its own pages
+//   (OWN) and the pages it watches (WATCHED). The role is stored only and
+//   changes no processing until the owner decides otherwise and a later
+//   version of this contract says so. Faces scope never
+//   depends on it: an organisation sees faces in post and comment media of
+//   its sources; account-owned media, audio and playlists stay staff only.
+// - An erased account is never applied: sb-analysis maps it to its
+//   replacement and leaves it out, because this topic and
+//   lifecycle.erasure.v1 are not ordered. The portal never sends a
+//   replacement ID ("<platform>:account:erased:<hex>").
+// - No name, no list kind, no link, handle or label: account IDs and roles
+//   only. Never written to a log line, a metric label or ClickHouse (the
+//   writer skips this topic), and no archive or backup keeps the topic. It
+//   is compacted with segment.ms 1 hour and max.compaction.lag.ms 1 day,
+//   so a replaced set leaves Kafka within about a day. sb-analysis keeps
+//   the set (account IDs and roles) in its database, whose backups include
+//   it.
+message ClientSources {
+  string event_id = 1;
+  // The portal's organisation ID (a lower-case UUID): sb-analysis's
+  // client_id. Never a demonstration organisation.
+  string client_id = 2;
+  // Sorted by account_id in byte order (a default JavaScript sort gives the
+  // same order for these ASCII IDs), each account once. A page on two lists
+  // is sent once, as OWN. Empty when the organisation has no checked public
+  // page, and when closed.
+  repeated SourceAccount accounts = 3;
+  // When the portal built this record.
+  google.protobuf.Timestamp sent_at = 4;
+  // The organisation is closed: no accounts.
+  bool closed = 5;
+}
+
+// SourceAccount: one page in an organisation's sources.
+message SourceAccount {
+  // The contract's form, "<platform>:account:<native id>" (never fb:page:).
+  string account_id = 1;
+  SourceRole role = 2;
+}
+
+// SourceRole: which of the organisation's lists names the page. Stored
+// only.
+enum SourceRole {
+  SOURCE_ROLE_UNSPECIFIED = 0;
+  // The organisation's own pages.
+  SOURCE_ROLE_OWN = 1;
+  // Every other list: competitors, operators, outlets, supervised firms.
+  SOURCE_ROLE_WATCHED = 2;
+}

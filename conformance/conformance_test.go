@@ -54,6 +54,11 @@ var check = map[string]struct {
 	"follow":             {func() proto.Message { return &contentv1.Follow{} }, func(m proto.Message, o Options) error { return Follow(m.(*contentv1.Follow), o) }},
 	"account_location":   {func() proto.Message { return &analysisv1.AccountLocation{} }, func(m proto.Message, o Options) error { return AccountLocation(m.(*analysisv1.AccountLocation), o) }},
 	"audience_mix":       {func() proto.Message { return &analysisv1.AudienceMix{} }, func(m proto.Message, o Options) error { return AudienceMix(m.(*analysisv1.AudienceMix), o) }},
+	"client_sources":     {func() proto.Message { return &portalv1.ClientSources{} }, func(m proto.Message, o Options) error { return ClientSources(m.(*portalv1.ClientSources), o) }},
+	"client_sources_applied": {func() proto.Message { return &analysisv1.ClientSourcesApplied{} }, func(m proto.Message, o Options) error {
+		return ClientSourcesApplied(m.(*analysisv1.ClientSourcesApplied), o)
+	}},
+	"face_action_outcome": {func() proto.Message { return &analysisv1.FaceActionOutcome{} }, func(m proto.Message, o Options) error { return FaceActionOutcome(m.(*analysisv1.FaceActionOutcome), o) }},
 }
 
 func load(t *testing.T, path string) (proto.Message, func(proto.Message, Options) error) {
@@ -436,6 +441,61 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"audience shares over 1", "audience_mix.fb.json", "more than 1", func(m proto.Message) {
 			m.(*analysisv1.AudienceMix).Languages[0].Share = 0.9
 		}},
+		{"client sources with a page ID", "client_sources.json", "want <platform>:account:<native id>", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[0].AccountId = "fb:post:100000000000001"
+		}},
+		{"client sources out of order", "client_sources.json", "must be sorted, each once", func(m proto.Message) {
+			c := m.(*portalv1.ClientSources)
+			c.Accounts[0], c.Accounts[1] = c.Accounts[1], c.Accounts[0]
+		}},
+		{"client sources twice the same page", "client_sources.json", "must be sorted, each once", func(m proto.Message) {
+			c := m.(*portalv1.ClientSources)
+			c.Accounts[1].AccountId = c.Accounts[0].AccountId
+		}},
+		{"client sources without a role", "client_sources.json", "role unspecified", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[1].Role = portalv1.SourceRole_SOURCE_ROLE_UNSPECIFIED
+		}},
+		{"closed client with accounts", "client_sources.json", "a closed client has no accounts", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Closed = true
+		}},
+		{"client sources by a name", "client_sources.json", "lower-case UUID", func(m proto.Message) {
+			m.(*portalv1.ClientSources).ClientId = "Demo Telecom"
+		}},
+		{"client sources with an erased account", "client_sources.json", "never a source", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[0].AccountId = "fb:account:erased:9f2c4e6a8b0d1f3e"
+		}},
+		{"outcome without a result", "face_action_outcome.json", "result unspecified", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Result = analysisv1.FaceActionResult_FACE_ACTION_RESULT_UNSPECIFIED
+		}},
+		{"client sources with an unknown role", "client_sources.json", "not in SourceRole", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[0].Role = 9
+		}},
+		{"outcome with an unknown result", "face_action_outcome.json", "not in FaceActionResult", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Result = 2
+		}},
+		{"outcome with an unknown reason", "face_action_outcome.json", "not in FaceActionRefusal", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Reason = 7
+		}},
+		{"applied answer without a state", "client_sources_applied.json", "state unspecified", func(m proto.Message) {
+			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_UNSPECIFIED
+		}},
+		{"applied answer naming no record", "client_sources_applied.json", "one names the record answered", func(m proto.Message) {
+			a := m.(*analysisv1.ClientSourcesApplied)
+			a.AppliedEventId, a.Accounts, a.LeftOut = "", 0, 0
+		}},
+		{"applied answer counting with no set", "client_sources_applied.json", "accounts and left_out are 0", func(m proto.Message) {
+			a := m.(*analysisv1.ClientSourcesApplied)
+			a.AppliedEventId, a.RejectedEventId = "", "00000000-0000-4000-8000-0000000000aa:2026-12-21T02:00:00Z"
+		}},
+		{"closed client counting pages", "client_sources_applied.json", "a closed client has no accounts", func(m proto.Message) {
+			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_CLOSED
+		}},
+		{"refusal without a reason", "face_action_outcome.json", "a refusal needs a reason", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Reason = analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED
+		}},
+		{"applied with a reason", "face_action_outcome.json", "reason is for a refusal only", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Result = analysisv1.FaceActionResult_FACE_ACTION_RESULT_APPLIED
+		}},
 		{"link without a person", "face_action.link.json", "one face or one group, and person_id", func(m proto.Message) {
 			m.(*portalv1.FaceAction).PersonId = ""
 		}},
@@ -487,5 +547,16 @@ func TestCapAllowedInACanary(t *testing.T) {
 	})
 	if err := fn(m, Options{Production: true, Canary: true}); err != nil {
 		t.Fatalf("a canary should allow CAPPED: %v", err)
+	}
+}
+
+// An organisation whose pages are not found yet sends an open record with
+// no accounts; that is valid.
+func TestClientSourcesOpenAndEmpty(t *testing.T) {
+	pm, fn := load(t, "../samples/client_sources.json")
+	m := pm.(*portalv1.ClientSources)
+	m.Accounts, m.Closed = nil, false
+	if err := fn(m, Options{Production: true}); err != nil {
+		t.Fatalf("open with no accounts: %v", err)
 	}
 }
