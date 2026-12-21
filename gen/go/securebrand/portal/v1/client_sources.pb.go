@@ -85,7 +85,9 @@ func (SourceRole) EnumDescriptor() ([]byte, []int) {
 //     sources this topic made, and commits the offset after; a repeated
 //     record changes nothing. It keeps no earlier versions of a set; a page
 //     dropped from the set keeps its row, marked removed (account ID and role
-//     only), and stops counting (keep all data).
+//     only), and stops counting (keep all data). That never covers an erased
+//     account: erasure deletes its row or moves it to the replacement ID, so
+//     the erased ID never stays.
 //   - A record that fails conformance is passed over, never a stop: the
 //     organisation's last good set stays, sb-analysis alerts, and the
 //     acknowledgement names the record.

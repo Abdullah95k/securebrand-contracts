@@ -85,6 +85,10 @@ func (ClientSourcesState) EnumDescriptor() ([]byte, []int) {
 //     off.
 //   - The portal widens an organisation's scope only on APPLIED with
 //     applied_event_id equal to its own latest record.
+//   - A record that can't be decoded, or has an empty event_id or a
+//     client_id that isn't a lower-case UUID, can't be answered: it is only
+//     counted and alerted on. The portal treats no answer within about a
+//     minute as not applied.
 //   - Counts only: no account IDs, roles or names.
 type ClientSourcesApplied struct {
 	state         protoimpl.MessageState
