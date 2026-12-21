@@ -110,9 +110,11 @@ func (SourceRole) EnumDescriptor() ([]byte, []int) {
 //     replacement ID ("<platform>:account:erased:<hex>").
 //   - No name, no list kind, no link, handle or label: account IDs and roles
 //     only. Never written to a log line, a metric label or ClickHouse (the
-//     writer skips this topic), and no archive or backup keeps it. The topic
+//     writer skips this topic), and no archive or backup keeps the topic. It
 //     is compacted with segment.ms 1 hour and max.compaction.lag.ms 1 day,
-//     so a replaced set leaves Kafka within about a day.
+//     so a replaced set leaves Kafka within about a day. sb-analysis keeps
+//     the set (account IDs and roles) in its database, whose backups include
+//     it.
 type ClientSources struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
