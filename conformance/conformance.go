@@ -1573,3 +1573,67 @@ func AudienceMix(m *analysisv1.AudienceMix, opt Options) error {
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
+
+// ClientSources checks a portal.client_sources.v1 record (D-102). Since
+// v1.13.0.
+func ClientSources(m *portalv1.ClientSources, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetClientId()) {
+		p.addf("client_id %q: want the organisation's lower-case UUID", m.GetClientId())
+	}
+	if m.GetSentAt() == nil {
+		p.addf("sent_at missing")
+	}
+	if m.GetClosed() && len(m.GetAccounts()) > 0 {
+		p.addf("a closed client has no accounts")
+	}
+	prev := ""
+	for i, a := range m.GetAccounts() {
+		field := fmt.Sprintf("accounts[%d]", i)
+		id := a.GetAccountId()
+		if kind := checkID(&p, r, field, id, "", opt); kind != "" && kind != "account" {
+			p.addf("%s %q: want <platform>:account:<native id>", field, id)
+		}
+		if a.GetRole() == portalv1.SourceRole_SOURCE_ROLE_UNSPECIFIED {
+			p.addf("%s: role unspecified", field)
+		}
+		if i > 0 && id <= prev {
+			p.addf("%s: accounts must be sorted, each once (%q after %q)", field, id, prev)
+		}
+		prev = id
+	}
+	return p.Err()
+}
+
+// FaceActionOutcome checks an analysis.face_action_outcomes.v1 record. Since
+// v1.13.0.
+func FaceActionOutcome(m *analysisv1.FaceActionOutcome, opt Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want the action's lower-case UUID", m.GetActionId())
+	}
+	refused := m.GetResult() == analysisv1.FaceActionResult_FACE_ACTION_RESULT_REFUSED
+	switch {
+	case m.GetResult() == analysisv1.FaceActionResult_FACE_ACTION_RESULT_UNSPECIFIED:
+		p.addf("result unspecified")
+	case refused && m.GetReason() == analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED:
+		p.addf("a refusal needs a reason")
+	case !refused && m.GetReason() != analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED:
+		p.addf("reason is for a refusal only")
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}

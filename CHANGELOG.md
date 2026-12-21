@@ -2,6 +2,15 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.13.0, 21 December 2026
+
+Additive. Each organisation's sources from the portal, and the outcome of each face action (owner D-102, 21 Dec; asked for by the client session, reviewed with the analysis session).
+
+- New compacted topic `portal.client_sources.v1`, one partition, keyed by the organisation's ID, with `ClientSources` and `SourceAccount` in `proto/securebrand/portal/v1/client_sources.proto`: the organisation's whole current set of account IDs in the contract's form, sorted, each once, each with a `SourceRole` (OWN or WATCHED, stored only). A record replaces the set; `closed` closes the client (no accounts; no tombstone on this topic). No names, list kinds or links; never a request to collect.
+- New compacted topic `analysis.face_action_outcomes.v1`, keyed by the action ID, with `FaceActionOutcome`: applied, replayed or refused, a refusal class from a fixed list (out of scope, not found, proposal not open, not allowed, invalid), the time and provenance. No names and no text.
+- `MediaFaces`'s comment corrected: a group's merge or link also republishes each media item of the group with the new person (sb-analysis has always done so).
+- Conformance: `ClientSources` (a lower-case UUID client, `<platform>:account:<id>` accounts sorted and unique, a role on each, no accounts when closed) and `FaceActionOutcome` (a reason exactly when refused), with samples.
+
 ## v1.12.0, 21 December 2026
 
 Additive. Where accounts and audiences are from (owner D-101, 20 Dec).
