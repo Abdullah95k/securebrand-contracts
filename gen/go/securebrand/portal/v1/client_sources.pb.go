@@ -91,15 +91,19 @@ func (SourceRole) EnumDescriptor() ([]byte, []int) {
 //     public pages are sent; getting a page collected is an account request.
 //   - Every page an organisation lists is a source (D-102): its own pages
 //     (OWN) and the pages it watches (WATCHED). The role is stored only and
-//     drives nothing until the owner decides otherwise. Faces scope never
+//     changes no processing until the owner decides otherwise and a later
+//     version of this contract says so. Faces scope never
 //     depends on it: an organisation sees faces in post and comment media of
 //     its sources; account-owned media, audio and playlists stay staff only.
 //   - An erased account is never applied: sb-analysis maps it to its
 //     replacement and leaves it out, because this topic and
-//     lifecycle.erasure.v1 are not ordered.
+//     lifecycle.erasure.v1 are not ordered. The portal never sends a
+//     replacement ID ("<platform>:account:erased:<hex>").
 //   - No name, no list kind, no link, handle or label: account IDs and roles
 //     only. Never written to a log line, a metric label or ClickHouse (the
-//     writer skips this topic).
+//     writer skips this topic), and no archive or backup keeps it. The topic
+//     is compacted with segment.ms 1 hour and max.compaction.lag.ms 1 day,
+//     so a replaced set leaves Kafka within about a day.
 type ClientSources struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

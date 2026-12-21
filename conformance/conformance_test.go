@@ -458,6 +458,12 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"client sources by a name", "client_sources.json", "lower-case UUID", func(m proto.Message) {
 			m.(*portalv1.ClientSources).ClientId = "Demo Telecom"
 		}},
+		{"client sources with an erased account", "client_sources.json", "never a source", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[0].AccountId = "fb:account:erased:9f2c4e6a8b0d1f3e"
+		}},
+		{"outcome without a result", "face_action_outcome.json", "result unspecified", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Result = analysisv1.FaceActionResult_FACE_ACTION_RESULT_UNSPECIFIED
+		}},
 		{"refusal without a reason", "face_action_outcome.json", "a refusal needs a reason", func(m proto.Message) {
 			m.(*analysisv1.FaceActionOutcome).Reason = analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED
 		}},
@@ -515,5 +521,16 @@ func TestCapAllowedInACanary(t *testing.T) {
 	})
 	if err := fn(m, Options{Production: true, Canary: true}); err != nil {
 		t.Fatalf("a canary should allow CAPPED: %v", err)
+	}
+}
+
+// An organisation whose pages are not found yet sends an open record with
+// no accounts; that is valid.
+func TestClientSourcesOpenAndEmpty(t *testing.T) {
+	pm, fn := load(t, "../samples/client_sources.json")
+	m := pm.(*portalv1.ClientSources)
+	m.Accounts, m.Closed = nil, false
+	if err := fn(m, Options{Production: true}); err != nil {
+		t.Fatalf("open with no accounts: %v", err)
 	}
 }

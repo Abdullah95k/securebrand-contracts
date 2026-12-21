@@ -1601,6 +1601,9 @@ func ClientSources(m *portalv1.ClientSources, opt Options) error {
 		if kind := checkID(&p, r, field, id, "", opt); kind != "" && kind != "account" {
 			p.addf("%s %q: want <platform>:account:<native id>", field, id)
 		}
+		if strings.Contains(id, ":account:erased:") {
+			p.addf("%s: an erased account's replacement ID is never a source", field)
+		}
 		if a.GetRole() == portalv1.SourceRole_SOURCE_ROLE_UNSPECIFIED {
 			p.addf("%s: role unspecified", field)
 		}
