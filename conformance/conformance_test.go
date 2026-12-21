@@ -25,36 +25,39 @@ var check = map[string]struct {
 	new   func() proto.Message
 	check func(proto.Message, Options) error
 }{
-	"post":                {func() proto.Message { return &contentv1.Post{} }, func(m proto.Message, o Options) error { return Post(m.(*contentv1.Post), o) }},
-	"comment":             {func() proto.Message { return &contentv1.Comment{} }, func(m proto.Message, o Options) error { return Comment(m.(*contentv1.Comment), o) }},
-	"account":             {func() proto.Message { return &contentv1.Account{} }, func(m proto.Message, o Options) error { return Account(m.(*contentv1.Account), o) }},
-	"account_snapshot":    {func() proto.Message { return &contentv1.AccountSnapshot{} }, func(m proto.Message, o Options) error { return AccountSnapshot(m.(*contentv1.AccountSnapshot), o) }},
-	"metrics":             {func() proto.Message { return &contentv1.Metrics{} }, func(m proto.Message, o Options) error { return Metrics(m.(*contentv1.Metrics), o) }},
-	"media":               {func() proto.Message { return &contentv1.Media{} }, func(m proto.Message, o Options) error { return Media(m.(*contentv1.Media), o) }},
-	"media_ready":         {func() proto.Message { return &mediav1.MediaReady{} }, func(m proto.Message, o Options) error { return MediaReady(m.(*mediav1.MediaReady), o) }},
-	"candidate":           {func() proto.Message { return &discoveryv1.Candidate{} }, func(m proto.Message, o Options) error { return Candidate(m.(*discoveryv1.Candidate), o) }},
-	"playlist":            {func() proto.Message { return &contentv1.Playlist{} }, func(m proto.Message, o Options) error { return Playlist(m.(*contentv1.Playlist), o) }},
-	"item_analysis":       {func() proto.Message { return &analysisv1.ItemAnalysis{} }, func(m proto.Message, o Options) error { return ItemAnalysis(m.(*analysisv1.ItemAnalysis), o) }},
-	"media_processed":     {func() proto.Message { return &mediav1.MediaProcessed{} }, func(m proto.Message, o Options) error { return MediaProcessed(m.(*mediav1.MediaProcessed), o) }},
-	"media_deleted":       {func() proto.Message { return &mediav1.MediaDeleted{} }, func(m proto.Message, o Options) error { return MediaDeleted(m.(*mediav1.MediaDeleted), o) }},
-	"media_analysis":      {func() proto.Message { return &analysisv1.MediaAnalysis{} }, func(m proto.Message, o Options) error { return MediaAnalysis(m.(*analysisv1.MediaAnalysis), o) }},
-	"author_flag":         {func() proto.Message { return &analysisv1.AuthorFlag{} }, func(m proto.Message, o Options) error { return AuthorFlag(m.(*analysisv1.AuthorFlag), o) }},
-	"topic_update":        {func() proto.Message { return &analysisv1.TopicUpdate{} }, func(m proto.Message, o Options) error { return TopicUpdate(m.(*analysisv1.TopicUpdate), o) }},
-	"keyword_variants":    {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
-	"candidate_score":     {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
-	"discovered_keyword":  {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
-	"erasure":             {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
-	"media_faces":         {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
-	"face_group":          {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
-	"person":              {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
-	"face_proposal":       {func() proto.Message { return &analysisv1.FaceProposal{} }, func(m proto.Message, o Options) error { return FaceProposal(m.(*analysisv1.FaceProposal), o) }},
-	"keyword_action":      {func() proto.Message { return &portalv1.KeywordAction{} }, func(m proto.Message, o Options) error { return KeywordAction(m.(*portalv1.KeywordAction), o) }},
-	"keyword_override":    {func() proto.Message { return &analysisv1.KeywordOverride{} }, func(m proto.Message, o Options) error { return KeywordOverride(m.(*analysisv1.KeywordOverride), o) }},
-	"face_action":         {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
-	"follow":              {func() proto.Message { return &contentv1.Follow{} }, func(m proto.Message, o Options) error { return Follow(m.(*contentv1.Follow), o) }},
-	"account_location":    {func() proto.Message { return &analysisv1.AccountLocation{} }, func(m proto.Message, o Options) error { return AccountLocation(m.(*analysisv1.AccountLocation), o) }},
-	"audience_mix":        {func() proto.Message { return &analysisv1.AudienceMix{} }, func(m proto.Message, o Options) error { return AudienceMix(m.(*analysisv1.AudienceMix), o) }},
-	"client_sources":      {func() proto.Message { return &portalv1.ClientSources{} }, func(m proto.Message, o Options) error { return ClientSources(m.(*portalv1.ClientSources), o) }},
+	"post":               {func() proto.Message { return &contentv1.Post{} }, func(m proto.Message, o Options) error { return Post(m.(*contentv1.Post), o) }},
+	"comment":            {func() proto.Message { return &contentv1.Comment{} }, func(m proto.Message, o Options) error { return Comment(m.(*contentv1.Comment), o) }},
+	"account":            {func() proto.Message { return &contentv1.Account{} }, func(m proto.Message, o Options) error { return Account(m.(*contentv1.Account), o) }},
+	"account_snapshot":   {func() proto.Message { return &contentv1.AccountSnapshot{} }, func(m proto.Message, o Options) error { return AccountSnapshot(m.(*contentv1.AccountSnapshot), o) }},
+	"metrics":            {func() proto.Message { return &contentv1.Metrics{} }, func(m proto.Message, o Options) error { return Metrics(m.(*contentv1.Metrics), o) }},
+	"media":              {func() proto.Message { return &contentv1.Media{} }, func(m proto.Message, o Options) error { return Media(m.(*contentv1.Media), o) }},
+	"media_ready":        {func() proto.Message { return &mediav1.MediaReady{} }, func(m proto.Message, o Options) error { return MediaReady(m.(*mediav1.MediaReady), o) }},
+	"candidate":          {func() proto.Message { return &discoveryv1.Candidate{} }, func(m proto.Message, o Options) error { return Candidate(m.(*discoveryv1.Candidate), o) }},
+	"playlist":           {func() proto.Message { return &contentv1.Playlist{} }, func(m proto.Message, o Options) error { return Playlist(m.(*contentv1.Playlist), o) }},
+	"item_analysis":      {func() proto.Message { return &analysisv1.ItemAnalysis{} }, func(m proto.Message, o Options) error { return ItemAnalysis(m.(*analysisv1.ItemAnalysis), o) }},
+	"media_processed":    {func() proto.Message { return &mediav1.MediaProcessed{} }, func(m proto.Message, o Options) error { return MediaProcessed(m.(*mediav1.MediaProcessed), o) }},
+	"media_deleted":      {func() proto.Message { return &mediav1.MediaDeleted{} }, func(m proto.Message, o Options) error { return MediaDeleted(m.(*mediav1.MediaDeleted), o) }},
+	"media_analysis":     {func() proto.Message { return &analysisv1.MediaAnalysis{} }, func(m proto.Message, o Options) error { return MediaAnalysis(m.(*analysisv1.MediaAnalysis), o) }},
+	"author_flag":        {func() proto.Message { return &analysisv1.AuthorFlag{} }, func(m proto.Message, o Options) error { return AuthorFlag(m.(*analysisv1.AuthorFlag), o) }},
+	"topic_update":       {func() proto.Message { return &analysisv1.TopicUpdate{} }, func(m proto.Message, o Options) error { return TopicUpdate(m.(*analysisv1.TopicUpdate), o) }},
+	"keyword_variants":   {func() proto.Message { return &analysisv1.KeywordVariants{} }, func(m proto.Message, o Options) error { return KeywordVariants(m.(*analysisv1.KeywordVariants), o) }},
+	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
+	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
+	"erasure":            {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
+	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
+	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
+	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
+	"face_proposal":      {func() proto.Message { return &analysisv1.FaceProposal{} }, func(m proto.Message, o Options) error { return FaceProposal(m.(*analysisv1.FaceProposal), o) }},
+	"keyword_action":     {func() proto.Message { return &portalv1.KeywordAction{} }, func(m proto.Message, o Options) error { return KeywordAction(m.(*portalv1.KeywordAction), o) }},
+	"keyword_override":   {func() proto.Message { return &analysisv1.KeywordOverride{} }, func(m proto.Message, o Options) error { return KeywordOverride(m.(*analysisv1.KeywordOverride), o) }},
+	"face_action":        {func() proto.Message { return &portalv1.FaceAction{} }, func(m proto.Message, o Options) error { return FaceAction(m.(*portalv1.FaceAction), o) }},
+	"follow":             {func() proto.Message { return &contentv1.Follow{} }, func(m proto.Message, o Options) error { return Follow(m.(*contentv1.Follow), o) }},
+	"account_location":   {func() proto.Message { return &analysisv1.AccountLocation{} }, func(m proto.Message, o Options) error { return AccountLocation(m.(*analysisv1.AccountLocation), o) }},
+	"audience_mix":       {func() proto.Message { return &analysisv1.AudienceMix{} }, func(m proto.Message, o Options) error { return AudienceMix(m.(*analysisv1.AudienceMix), o) }},
+	"client_sources":     {func() proto.Message { return &portalv1.ClientSources{} }, func(m proto.Message, o Options) error { return ClientSources(m.(*portalv1.ClientSources), o) }},
+	"client_sources_applied": {func() proto.Message { return &analysisv1.ClientSourcesApplied{} }, func(m proto.Message, o Options) error {
+		return ClientSourcesApplied(m.(*analysisv1.ClientSourcesApplied), o)
+	}},
 	"face_action_outcome": {func() proto.Message { return &analysisv1.FaceActionOutcome{} }, func(m proto.Message, o Options) error { return FaceActionOutcome(m.(*analysisv1.FaceActionOutcome), o) }},
 }
 
@@ -463,6 +466,29 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"outcome without a result", "face_action_outcome.json", "result unspecified", func(m proto.Message) {
 			m.(*analysisv1.FaceActionOutcome).Result = analysisv1.FaceActionResult_FACE_ACTION_RESULT_UNSPECIFIED
+		}},
+		{"client sources with an unknown role", "client_sources.json", "not in SourceRole", func(m proto.Message) {
+			m.(*portalv1.ClientSources).Accounts[0].Role = 9
+		}},
+		{"outcome with an unknown result", "face_action_outcome.json", "not in FaceActionResult", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Result = 2
+		}},
+		{"outcome with an unknown reason", "face_action_outcome.json", "not in FaceActionRefusal", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).Reason = 7
+		}},
+		{"applied answer without a state", "client_sources_applied.json", "state unspecified", func(m proto.Message) {
+			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_UNSPECIFIED
+		}},
+		{"applied answer naming no record", "client_sources_applied.json", "one names the record answered", func(m proto.Message) {
+			a := m.(*analysisv1.ClientSourcesApplied)
+			a.AppliedEventId, a.Accounts, a.LeftOut = "", 0, 0
+		}},
+		{"applied answer counting with no set", "client_sources_applied.json", "accounts and left_out are 0", func(m proto.Message) {
+			a := m.(*analysisv1.ClientSourcesApplied)
+			a.AppliedEventId, a.RejectedEventId = "", "00000000-0000-4000-8000-0000000000aa:2026-12-21T02:00:00Z"
+		}},
+		{"closed client counting pages", "client_sources_applied.json", "a closed client has no accounts", func(m proto.Message) {
+			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_CLOSED
 		}},
 		{"refusal without a reason", "face_action_outcome.json", "a refusal needs a reason", func(m proto.Message) {
 			m.(*analysisv1.FaceActionOutcome).Reason = analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED

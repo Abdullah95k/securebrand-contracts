@@ -37,8 +37,10 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // (topic analysis.media_faces.v1, compacted, key: the media ID). Published
 // when the item is checked, and again when a face moves, is marked not a
 // face, or is linked or unlinked on its own. A group's merge or link also
-// republishes each media item of the group, with the new person (corrected
-// in v1.13.0; sb-analysis has always done so).
+// republishes each media item of the group: the new group_id after a merge,
+// match LINKED after a link. A face that follows its group has no person_id
+// (take the group's person from analysis.face_groups.v1). Corrected in
+// v1.13.0; sb-analysis has always done so.
 message MediaFaces {
   string event_id = 1;
   // The contract's media ID, and the item and account it belongs to (as on
@@ -266,7 +268,13 @@ enum FaceProposalState {
 // An organisation's users see OUT_OF_SCOPE and NOT_FOUND as one wording
 // ("not available to this organisation"), so an outcome never tells an
 // organisation whether a face outside its media exists; staff see the
-// class.
+// class. An organisation's action that touches a face outside its media is
+// answered OUT_OF_SCOPE first, whatever else is wrong with it.
+//
+// One outcome per action: an action_id seen again (a replay, or a re-read
+// after a restore) gets its first outcome again, unchanged (the same
+// event_id, result, reason and decided_at), so the key's latest value
+// always says whether the action was applied or refused.
 message FaceActionOutcome {
   string event_id = 1;
   // The action's UUID, as sent on portal.face_actions.v1.
@@ -274,7 +282,7 @@ message FaceActionOutcome {
   FaceActionResult result = 3;
   // Set only when result is REFUSED.
   FaceActionRefusal reason = 4;
-  // When sb-analysis applied, replayed or refused the action.
+  // When sb-analysis first applied or refused the action.
   google.protobuf.Timestamp decided_at = 5;
   Provenance provenance = 6;
 }
@@ -282,8 +290,10 @@ message FaceActionOutcome {
 enum FaceActionResult {
   FACE_ACTION_RESULT_UNSPECIFIED = 0;
   FACE_ACTION_RESULT_APPLIED = 1;
-  // The same action_id again: nothing changed.
-  FACE_ACTION_RESULT_REPLAYED = 2;
+  // 2 was REPLAYED in the v1.13.0 draft: a replay repeats the first
+  // outcome instead.
+  reserved 2;
+  reserved "FACE_ACTION_RESULT_REPLAYED";
   FACE_ACTION_RESULT_REFUSED = 3;
 }
 
@@ -298,9 +308,14 @@ enum FaceActionRefusal {
   FACE_ACTION_REFUSAL_NOT_FOUND = 2;
   // The proposal is no longer open (accepted, rejected or stale).
   FACE_ACTION_REFUSAL_PROPOSAL_NOT_OPEN = 3;
-  // The actor's role may not take this action (an organisation's undo,
-  // confirm, reject or seed).
+  // The actor may not take this action (an organisation's user seeding
+  // from an account, merging people, deciding a link our team confirms, or
+  // undoing another organisation's action).
   FACE_ACTION_REFUSAL_NOT_ALLOWED = 4;
   // The action is malformed.
   FACE_ACTION_REFUSAL_INVALID = 5;
+  // The target's current state doesn't allow it (already linked to another
+  // person, changed by a later action, already undone, groups from
+  // different models): reload and try again.
+  FACE_ACTION_REFUSAL_CONFLICT = 6;
 }

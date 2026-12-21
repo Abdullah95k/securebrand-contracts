@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/analysis/v1/analysis.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// ClientSourcesApplied: sb-analysis's answer to an organisation's
+// portal.client_sources.v1 records (topic analysis.client_sources_applied.v1,
+// compacted, key: client_id). Since v1.13.0.
+//
+// - Sent after each record is stored or passed over, and again for every
+//   client when applying (analysis.client_sources.apply) is turned on or
+//   off.
+// - The portal widens an organisation's scope only on APPLIED with
+//   applied_event_id equal to its own latest record.
+// - Counts only: no account IDs, roles or names.
+message ClientSourcesApplied {
+  string event_id = 1;
+  // The organisation's lower-case UUID, as on portal.client_sources.v1.
+  string client_id = 2;
+  // The portal record whose set sb-analysis holds (its event_id). Empty
+  // until a record passes the contract.
+  string applied_event_id = 3;
+  ClientSourcesState state = 4;
+  // The latest record passed over for failing the contract, when it is
+  // newer than applied_event_id. The held set stays.
+  string rejected_event_id = 5;
+  // Pages in the held set, erased accounts left out. They count only while
+  // state is APPLIED.
+  uint32 accounts = 6;
+  // Erased accounts left out of the held set.
+  uint32 left_out = 7;
+  google.protobuf.Timestamp decided_at = 8;
+  Provenance provenance = 9;
+}
+
+enum ClientSourcesState {
+  CLIENT_SOURCES_STATE_UNSPECIFIED = 0;
+  // Stored, but applying is off: the set doesn't count yet.
+  CLIENT_SOURCES_STATE_STORED = 1;
+  // The set is in effect.
+  CLIENT_SOURCES_STATE_APPLIED = 2;
+  // The organisation is closed: no pages count, and its rows are kept.
+  CLIENT_SOURCES_STATE_CLOSED = 3;
+}

@@ -79,10 +79,19 @@ func (SourceRole) EnumDescriptor() ([]byte, []int) {
 // v1.13.0 (owner D-102).
 //
 // Rules:
-//   - A record replaces the client's whole set. sb-analysis applies it in one
-//     transaction, replacing only the sources this topic made, and commits the
-//     offset after; a repeated record changes nothing. It keeps no history of
-//     earlier sets.
+//   - A record replaces the client's whole set. sb-analysis stores it in one
+//     transaction and, while applying is on (analysis.client_sources.apply,
+//     off at first), applies it in the same transaction, replacing only the
+//     sources this topic made, and commits the offset after; a repeated
+//     record changes nothing. It keeps no earlier versions of a set; a page
+//     dropped from the set keeps its row, marked removed (account ID and role
+//     only), and stops counting (keep all data).
+//   - A record that fails conformance is passed over, never a stop: the
+//     organisation's last good set stays, sb-analysis alerts, and the
+//     acknowledgement names the record.
+//   - sb-analysis acknowledges on analysis.client_sources_applied.v1. The
+//     portal widens an organisation's scope only on APPLIED with
+//     applied_event_id equal to its own latest record.
 //   - closed true closes the client: no accounts, and the record stays the
 //     key's latest value. There is no tombstone on this topic, and a client
 //     missing from a pass is never removed. Closing keeps every row
@@ -113,9 +122,10 @@ type ClientSources struct {
 	// The portal's organisation ID (a lower-case UUID): sb-analysis's
 	// client_id. Never a demonstration organisation.
 	ClientId string `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	// Sorted by account_id, each account once. A page on two lists is sent
-	// once, as OWN. Empty when the organisation has no checked public page,
-	// and when closed.
+	// Sorted by account_id in byte order (a default JavaScript sort gives the
+	// same order for these ASCII IDs), each account once. A page on two lists
+	// is sent once, as OWN. Empty when the organisation has no checked public
+	// page, and when closed.
 	Accounts []*SourceAccount `protobuf:"bytes,3,rep,name=accounts,proto3" json:"accounts,omitempty"`
 	// When the portal built this record.
 	SentAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
