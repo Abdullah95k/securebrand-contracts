@@ -113,8 +113,15 @@ message AudioRef {
   string audio_id = 1;
   string title = 2;
   string artist = 3;
-  // The post's own sound, not a licensed track.
+  // An original sound, not a licensed track: this post's own, or another
+  // account's that this post uses.
   optional bool original = 4;
+  // Since v1.15.0. The account that made an original sound, when the platform
+  // says so ("<platform>:account:<native id>"). artist is then that person's
+  // name, so an erasure (D-098) clears it, and the title made from it; without
+  // this ID the erasure can't find the sound. The same account as
+  // Audio.author.
+  string author_id = 5;
 }
 
 message VideoInfo {

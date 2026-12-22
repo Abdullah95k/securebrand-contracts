@@ -146,7 +146,10 @@ type Erasure struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	EventId   string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	// The request's own reference. One record, one subject, one request_id:
+	// services tell records apart by it, so a person with several accounts
+	// needs a request for each.
 	RequestId string `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	// The subject's platform code; empty for a person (SUBJECT_TYPE_PERSON).
 	Platform    string      `protobuf:"bytes,3,opt,name=platform,proto3" json:"platform,omitempty"`

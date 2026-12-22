@@ -29,7 +29,7 @@ It was built from every collector's field inventory and contract notes (fbs, igs
 | `proto/securebrand/registry/v1/` | AccountRequest: one way to ask any collector to add, change or pause an account |
 | `proto/securebrand/analysis/v1/` | What analysis produces: ItemAnalysis, MediaAnalysis, AuthorFlag, TopicUpdate, KeywordVariants, CandidateScore, DiscoveredKeyword, and (since v1.9.0, REQ-028) MediaFaces, FaceGroup, Person and FaceProposal, and (since v1.10.0) KeywordOverride |
 | `proto/securebrand/portal/v1/` | What the portal sends (since v1.9.0, REQ-028): FaceAction, one record per face labelling action by an organisation user or our admin and team, and (since v1.10.0) KeywordAction from the keywords page |
-| `proto/securebrand/lifecycle/v1/` | Erasure (since v1.8.0, D-098): a person's personal data goes, their posts and comments stay under a replacement ID |
+| `proto/securebrand/lifecycle/v1/` | Erasure (since v1.8.0, D-098): a person's personal data goes, their posts and comments stay under a replacement ID; and each service's answer once it is done (since v1.15.0) |
 | `registry/` | Platform codes, topics and documented `extras` keys |
 | `gen/go/` | Go code generated from `proto/` (`buf generate`) |
 | `conformance/` | The conformance checks every collector runs in CI, and their tests |

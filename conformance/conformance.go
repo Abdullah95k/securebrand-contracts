@@ -273,6 +273,14 @@ func Post(m *contentv1.Post, opt Options) error {
 	r, _ := Load()
 	env := m.GetEnvelope()
 	p := Envelope(env, "post", opt)
+	if id := m.GetAudio().GetAuthorId(); id != "" {
+		if k := checkID(&p, r, "audio.author_id", id, env.GetPlatform(), opt); k != "" && k != "account" {
+			p.addf("audio.author_id %q: want an account", id)
+		}
+		if !m.GetAudio().GetOriginal() {
+			p.addf("audio.author_id is for an original sound only")
+		}
+	}
 	if k := checkID(&p, r, "account_id", m.GetAccountId(), env.GetPlatform(), opt); k != "" && k != "account" {
 		p.addf("account_id kind %q, want account", k)
 	}
@@ -1022,6 +1030,73 @@ func Erasure(m *lifecyclev1.Erasure, opt Options) error {
 		}
 	default:
 		p.addf("subject_type unspecified")
+	}
+	return p.Err()
+}
+
+// outcomeServices are the services that answer an erasure, and for a
+// collector the one platform it answers for.
+var outcomeServices = map[string]string{"fbs": "fb", "igs": "ig", "tks": "tt", "yts": "yt", "analysis": "", "writer": ""}
+
+// ErasureOutcome checks a lifecycle.erasure_outcomes.v1 record. Since
+// v1.15.0.
+func ErasureOutcome(m *lifecyclev1.ErasureOutcome, opt Options) error {
+	var p Problems
+	r, err := Load()
+	if err != nil {
+		return err
+	}
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if m.GetRequestId() == "" {
+		p.addf("request_id empty")
+	}
+	if strings.Contains(m.GetRequestId(), ":account:") || personRE.MatchString(m.GetRequestId()) {
+		p.addf("request_id names a subject: want the request's reference")
+	}
+	collects, known := outcomeServices[m.GetService()]
+	if !known {
+		p.addf("service %q: want fbs, igs, tks, yts, analysis or writer", m.GetService())
+	}
+	switch m.GetSubjectType() {
+	case lifecyclev1.SubjectType_SUBJECT_TYPE_ACCOUNT:
+		switch st := r.platformStatus(m.GetPlatform()); {
+		case st == "":
+			p.addf("platform %q is not in the registry", m.GetPlatform())
+		case st != "active" && opt.Production:
+			p.addf("platform %q is %s, not active", m.GetPlatform(), st)
+		}
+		if collects != "" && m.GetPlatform() != collects {
+			p.addf("%s answers for %s only, not for %q", m.GetService(), collects, m.GetPlatform())
+		}
+	case lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON:
+		if m.GetPlatform() != "" {
+			p.addf("a person has no platform")
+		}
+		if collects != "" {
+			p.addf("%s holds no faces: only analysis and writer answer for a person", m.GetService())
+		}
+	default:
+		p.addf("subject_type unspecified")
+	}
+	refused := m.GetResult() == lifecyclev1.ErasureResult_ERASURE_RESULT_REFUSED
+	_, resultKnown := lifecyclev1.ErasureResult_name[int32(m.GetResult())]
+	_, reasonKnown := lifecyclev1.ErasureRefusal_name[int32(m.GetReason())]
+	switch {
+	case !resultKnown:
+		p.addf("result %d is not in ErasureResult", m.GetResult())
+	case !reasonKnown:
+		p.addf("reason %d is not in ErasureRefusal", m.GetReason())
+	case m.GetResult() == lifecyclev1.ErasureResult_ERASURE_RESULT_UNSPECIFIED:
+		p.addf("result unspecified")
+	case refused && m.GetReason() == lifecyclev1.ErasureRefusal_ERASURE_REFUSAL_UNSPECIFIED:
+		p.addf("a refusal needs a reason")
+	case !refused && m.GetReason() != lifecyclev1.ErasureRefusal_ERASURE_REFUSAL_UNSPECIFIED:
+		p.addf("reason is for a refusal only")
+	}
+	if m.GetFinishedAt() == nil {
+		p.addf("finished_at missing")
 	}
 	return p.Err()
 }

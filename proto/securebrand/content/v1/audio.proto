@@ -14,7 +14,10 @@ message Audio {
   Envelope envelope = 1;
   string title = 2;
   string artist = 3;
-  // The account that made an original sound.
+  // The account that made an original sound. Collectors fill its ID whenever
+  // the platform says it: artist and title then name a person, and the cover
+  // is often their profile picture, which an erasure (D-098) finds only by
+  // this ID.
   AccountRef author = 4;
   // An original sound, not a licensed track.
   optional bool original = 5;

@@ -45,6 +45,7 @@ var check = map[string]struct {
 	"candidate_score":    {func() proto.Message { return &analysisv1.CandidateScore{} }, func(m proto.Message, o Options) error { return CandidateScore(m.(*analysisv1.CandidateScore), o) }},
 	"discovered_keyword": {func() proto.Message { return &analysisv1.DiscoveredKeyword{} }, func(m proto.Message, o Options) error { return DiscoveredKeyword(m.(*analysisv1.DiscoveredKeyword), o) }},
 	"erasure":            {func() proto.Message { return &lifecyclev1.Erasure{} }, func(m proto.Message, o Options) error { return Erasure(m.(*lifecyclev1.Erasure), o) }},
+	"erasure_outcome":    {func() proto.Message { return &lifecyclev1.ErasureOutcome{} }, func(m proto.Message, o Options) error { return ErasureOutcome(m.(*lifecyclev1.ErasureOutcome), o) }},
 	"media_faces":        {func() proto.Message { return &analysisv1.MediaFaces{} }, func(m proto.Message, o Options) error { return MediaFaces(m.(*analysisv1.MediaFaces), o) }},
 	"face_group":         {func() proto.Message { return &analysisv1.FaceGroup{} }, func(m proto.Message, o Options) error { return FaceGroup(m.(*analysisv1.FaceGroup), o) }},
 	"person":             {func() proto.Message { return &analysisv1.Person{} }, func(m proto.Message, o Options) error { return Person(m.(*analysisv1.Person), o) }},
@@ -384,6 +385,34 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"erasure of a person with a bad ID", "erasure.tt.json", "want person:<n>", func(m proto.Message) {
 			e := m.(*lifecyclev1.Erasure)
 			e.SubjectType, e.SubjectId, e.Platform, e.ReplacementId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "tt:account:1", "", ""
+		}},
+		{"erasure outcome of another platform", "erasure_outcome.json", "answers for tt only", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).Platform = "ig"
+		}},
+		{"erasure outcome of an unknown service", "erasure_outcome.json", "want fbs, igs", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).Service = "client"
+		}},
+		{"erasure outcome of a person from a collector", "erasure_outcome.json", "only analysis and writer", func(m proto.Message) {
+			e := m.(*lifecyclev1.ErasureOutcome)
+			e.SubjectType, e.Platform = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, ""
+		}},
+		{"erasure outcome that names the subject", "erasure_outcome.json", "names a subject", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).RequestId = "tt:account:6900000000000000001"
+		}},
+		{"erasure refused without a reason", "erasure_outcome.json", "a refusal needs a reason", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).Result = lifecyclev1.ErasureResult_ERASURE_RESULT_REFUSED
+		}},
+		{"erasure done with a reason", "erasure_outcome.json", "for a refusal only", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).Reason = lifecyclev1.ErasureRefusal_ERASURE_REFUSAL_INVALID
+		}},
+		{"erasure outcome without its time", "erasure_outcome.json", "finished_at missing", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).FinishedAt = nil
+		}},
+		{"a sound's maker who isn't an account", "post.tt.json", "want an account", func(m proto.Message) {
+			m.(*contentv1.Post).Audio.AuthorId = "tt:post:1"
+		}},
+		{"a licensed track with a maker", "post.tt.json", "original sound only", func(m proto.Message) {
+			m.(*contentv1.Post).Audio.Original = proto.Bool(false)
 		}},
 		{"face box outside the image", "media_faces.tt.json", "within the image", func(m proto.Message) {
 			m.(*analysisv1.MediaFaces).Faces[0].Left = 0.9
