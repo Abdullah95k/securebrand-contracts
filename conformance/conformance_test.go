@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,6 +160,82 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"transcript without its language", "media_analysis.tt.json", "transcript needs", func(m proto.Message) {
 			m.(*analysisv1.MediaAnalysis).TranscriptLang = ""
+		}},
+		{"screenshot without a kind", "media_analysis.tt.json", "screenshot.kind", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.Kind = 0
+		}},
+		{"screenshot kind outside the enum", "media_analysis.tt.json", "screenshot.kind", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.Kind = 99
+		}},
+		{"negative speed", "media_analysis.tt.json", "download_mbps", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.DownloadMbps = proto.Float64(-1)
+		}},
+		{"speed that is not a number", "media_analysis.tt.json", "upload_mbps", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.UploadMbps = proto.Float64(math.NaN())
+		}},
+		{"currency without an amount", "media_analysis.tt.json", "screenshot.currency", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.Currency = "IQD"
+		}},
+		{"card number in the error text", "media_analysis.tt.json", "long number", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.ErrorText = "declined 4000 1234 5678 9010"
+		}},
+		{"phone number in Arabic digits in the error text", "media_analysis.tt.json", "long number", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.ErrorText = "اتصل ٠٧٧٠١٢٣٤٥٦٧"
+		}},
+		{"screenshot confidence over 1", "media_analysis.tt.json", "screenshot.confidence", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.Screenshot.Confidence = 1.2
+		}},
+		{"news card without a kind", "media_analysis.tt.json", "news_card.kind", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.NewsCard.Kind = 0
+		}},
+		{"news card without its words", "media_analysis.tt.json", "news_card.headline", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.NewsCard.Headline = ""
+		}},
+		{"news card with a partial date", "media_analysis.tt.json", "printed_date", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.NewsCard.PrintedDate = "2026-11"
+		}},
+		{"linked outlet without its name", "media_analysis.tt.json", "without the name on the card", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.NewsCard.ClaimedEntityId, x.NewsCard.ClaimedName = "ent-fake-brand", ""
+		}},
+		{"login secret in a QR code", "media_analysis.tt.json", "login secret", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[0].Content = "otpauth://totp/demo?secret=ABC"
+		}},
+		{"whole Wi-Fi code kept", "media_analysis.tt.json", "whole Wi-Fi code", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[1].Content = "WIFI:S:Cafe-Demo;T:WPA;P:demo;;"
+		}},
+		{"phone not in E.164", "media_analysis.tt.json", "E.164", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[0].Phone = "07701234567"
+		}},
+		{"phone code without a number", "media_analysis.tt.json", "needs phone", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[0].Kind, x.QrCodes[0].Domain = analysisv1.QrKind_QR_KIND_PHONE, ""
+		}},
+		{"empty QR code", "media_analysis.tt.json", "is empty", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[1].Content, x.QrCodes[1].ContentWithheld = "", false
+		}},
+		{"the same QR code twice", "media_analysis.tt.json", "repeats an earlier code", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes = append(x.QrCodes, x.QrCodes[0])
+		}},
+		{"domain on a code that is no link", "media_analysis.tt.json", "without a link", func(m proto.Message) {
+			x := m.(*analysisv1.MediaAnalysis)
+			x.QrCodes[1].Domain = "example.com"
 		}},
 		{"unknown bot level", "author_flag.tt.json", "want empty, suspected", func(m proto.Message) {
 			m.(*analysisv1.AuthorFlag).Bot = "maybe"

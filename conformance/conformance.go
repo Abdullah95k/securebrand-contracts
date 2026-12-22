@@ -11,10 +11,12 @@ package conformance
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
 
@@ -613,8 +615,129 @@ func MediaAnalysis(m *analysisv1.MediaAnalysis, opt Options) error {
 		}
 	}
 	checkMentions(&p, m.GetEntities())
+	checkScreenshot(&p, m.GetScreenshot())
+	checkNewsCard(&p, m.GetNewsCard())
+	seen := map[string]bool{}
+	for i, q := range m.GetQrCodes() {
+		checkQR(&p, i, q)
+		key := fmt.Sprintf("%d|%s|%s|%s", q.GetKind(), q.GetContent(), q.GetPhone(), q.GetMerchantId())
+		if seen[key] {
+			p.addf("qr_codes[%d] repeats an earlier code", i)
+		}
+		seen[key] = true
+	}
 	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
+}
+
+// longDigits is a run of digits as long as a phone, card, account or
+// transfer number (Western, Arabic and Persian digits, spaces or dashes
+// between them): it never belongs in a screenshot's error text.
+var longDigits = regexp.MustCompile(`(?:[0-9\x{0660}-\x{0669}\x{06F0}-\x{06F9}][ \-]?){9,}`)
+
+// wholeWifi is the standard text of a Wi-Fi code, which holds the password.
+var wholeWifi = regexp.MustCompile(`wifi:[a-z]:`)
+
+var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)
+
+var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+
+// maxQuoted is the longest headline and QR text, in characters.
+const maxQuoted = 300
+
+func checkConfidence(p *Problems, field string, c float32) {
+	if !(c >= 0 && c <= 1) {
+		p.addf("%s.confidence %v is outside 0 to 1", field, c)
+	}
+}
+
+// checkScreenshot: a kind, readable values that can be true, and no
+// customer's number. Since v1.14.0.
+func checkScreenshot(p *Problems, s *analysisv1.CustomerScreenshot) {
+	if s == nil {
+		return
+	}
+	if _, ok := analysisv1.ScreenshotKind_name[int32(s.GetKind())]; !ok || s.GetKind() == 0 {
+		p.addf("screenshot.kind %d is unspecified or unknown", s.GetKind())
+	}
+	for _, v := range []struct {
+		name string
+		v    *float64
+	}{{"download_mbps", s.DownloadMbps}, {"upload_mbps", s.UploadMbps}, {"ping_ms", s.PingMs}, {"amount", s.Amount}} {
+		if v.v != nil && (!(*v.v >= 0) || math.IsInf(*v.v, 0)) {
+			p.addf("screenshot.%s %v isn't a number of 0 or more", v.name, *v.v)
+		}
+	}
+	if c := s.GetCurrency(); c != "" && (!currencyCode.MatchString(c) || s.Amount == nil) {
+		p.addf("screenshot.currency %q: want an ISO 4217 code, and only with an amount", c)
+	}
+	if longDigits.MatchString(s.GetErrorText()) {
+		p.addf("screenshot.error_text holds a long number")
+	}
+	checkConfidence(p, "screenshot", s.GetConfidence())
+}
+
+// checkNewsCard: a kind and the words of the card. Since v1.14.0.
+func checkNewsCard(p *Problems, c *analysisv1.NewsCard) {
+	if c == nil {
+		return
+	}
+	if _, ok := analysisv1.NewsCardKind_name[int32(c.GetKind())]; !ok || c.GetKind() == 0 {
+		p.addf("news_card.kind %d is unspecified or unknown", c.GetKind())
+	}
+	if n := utf8.RuneCountInString(c.GetHeadline()); n == 0 || n > maxQuoted {
+		p.addf("news_card.headline has %d characters, want 1 to %d", n, maxQuoted)
+	}
+	if c.GetClaimedEntityId() != "" && c.GetClaimedName() == "" {
+		p.addf("news_card.claimed_entity_id without the name on the card")
+	}
+	if d := c.GetPrintedDate(); d != "" {
+		if _, err := time.Parse("2006-01-02", d); err != nil {
+			p.addf("news_card.printed_date %q isn't YYYY-MM-DD", d)
+		}
+	}
+	checkConfidence(p, "news_card", c.GetConfidence())
+}
+
+// checkQR: what each kind needs, and never a password or a login secret.
+// Since v1.14.0.
+func checkQR(p *Problems, i int, q *analysisv1.QrCode) {
+	if _, ok := analysisv1.QrKind_name[int32(q.GetKind())]; !ok || q.GetKind() == 0 {
+		p.addf("qr_codes[%d].kind %d is unspecified or unknown", i, q.GetKind())
+	}
+	low := strings.ToLower(q.GetContent())
+	if strings.Contains(low, "otpauth:") || strings.Contains(low, "otpauth-migration:") {
+		p.addf("qr_codes[%d].content holds a login secret", i)
+	}
+	if wholeWifi.MatchString(low) {
+		p.addf("qr_codes[%d].content holds a whole Wi-Fi code: only the network's name is kept", i)
+	}
+	if ph := q.GetPhone(); ph != "" && !e164.MatchString(ph) {
+		p.addf("qr_codes[%d].phone isn't E.164", i)
+	}
+	if q.GetFrameMs() < 0 {
+		p.addf("qr_codes[%d].frame_ms is negative", i)
+	}
+	switch q.GetKind() {
+	case analysisv1.QrKind_QR_KIND_LINK:
+		if q.GetContent() == "" {
+			p.addf("qr_codes[%d]: a link needs content", i)
+		}
+	case analysisv1.QrKind_QR_KIND_PHONE:
+		if q.GetPhone() == "" {
+			p.addf("qr_codes[%d]: a phone code needs phone", i)
+		}
+	case analysisv1.QrKind_QR_KIND_PAYMENT, analysisv1.QrKind_QR_KIND_WIFI, analysisv1.QrKind_QR_KIND_OTHER:
+		if q.GetContent() == "" && q.GetMerchantId() == "" && !q.GetContentWithheld() {
+			p.addf("qr_codes[%d] is empty", i)
+		}
+		if utf8.RuneCountInString(q.GetContent()) > maxQuoted {
+			p.addf("qr_codes[%d].content is longer than %d characters", i, maxQuoted)
+		}
+	}
+	if q.GetDomain() != "" && q.GetKind() != analysisv1.QrKind_QR_KIND_LINK {
+		p.addf("qr_codes[%d].domain without a link", i)
+	}
 }
 
 var botLevels = map[string]bool{"": true, "suspected": true, "likely": true, "confirmed": true}

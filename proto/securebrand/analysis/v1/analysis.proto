@@ -215,6 +215,102 @@ message MediaAnalysis {
   string author_id = 25;
   string author_handle = 26;
   string author_name = 27;
+  // A customer's problem shown in the image. Unset when there is none, or
+  // when this analysis is off. Since v1.14.0.
+  CustomerScreenshot screenshot = 28;
+  // A designed news or quote card. Unset when the image isn't one, or when
+  // this analysis is off. Since v1.14.0.
+  NewsCard news_card = 29;
+  // The QR codes read in the image or the video's frames, each content once.
+  // Since v1.14.0.
+  repeated QrCode qr_codes = 30;
+}
+
+// CustomerScreenshot is a photo or screenshot that shows a customer's
+// problem with a company or an app. It never carries the customer's name,
+// phone, card, account or transfer number. Since v1.14.0.
+message CustomerScreenshot {
+  ScreenshotKind kind = 1;
+  // The company or app it is about: the registry's ID (empty when unlinked)
+  // and its name, or the words on the image.
+  string entity_id = 2;
+  string entity_name = 3;
+  // The values that can be read. Unset when not readable, never guessed.
+  optional double download_mbps = 4;
+  optional double upload_mbps = 5;
+  optional double ping_ms = 6;
+  // The amount of a failed payment and its currency (ISO 4217).
+  optional double amount = 7;
+  string currency = 8;
+  // The error's code or words, contact details and long numbers masked.
+  string error_text = 9;
+  // 0 to 1.
+  float confidence = 10;
+}
+
+enum ScreenshotKind {
+  SCREENSHOT_KIND_UNSPECIFIED = 0;
+  SCREENSHOT_KIND_SPEED_TEST = 1;
+  SCREENSHOT_KIND_NO_SIGNAL = 2;
+  SCREENSHOT_KIND_APP_ERROR = 3;
+  SCREENSHOT_KIND_FAILED_PAYMENT = 4;
+  SCREENSHOT_KIND_SUPPORT_CHAT = 5;
+}
+
+// NewsCard is a designed image that carries a headline or a quote under an
+// outlet's or an official page's name. It says what is on the card, never
+// that the named page published it, and never whether it is true. Since
+// v1.14.0.
+message NewsCard {
+  NewsCardKind kind = 1;
+  // The outlet or official page whose name is on the card: the registry's ID
+  // (empty when unlinked) and the name as written.
+  string claimed_entity_id = 2;
+  string claimed_name = 3;
+  // The headline or the quoted words, as written, up to 300 characters.
+  string headline = 4;
+  // The public person quoted; empty otherwise.
+  string speaker_entity_id = 5;
+  string speaker_name = 6;
+  // The date printed on the card, YYYY-MM-DD; empty when missing or partial.
+  string printed_date = 7;
+  // 0 to 1.
+  float confidence = 8;
+}
+
+enum NewsCardKind {
+  NEWS_CARD_KIND_UNSPECIFIED = 0;
+  NEWS_CARD_KIND_NEWS = 1;
+  NEWS_CARD_KIND_QUOTE = 2;
+}
+
+// QrCode is one QR code, read by a library, not by the AI. Its link is never
+// opened. A Wi-Fi password and a login secret (otpauth) are never kept.
+// Since v1.14.0.
+message QrCode {
+  QrKind kind = 1;
+  // The link, the Wi-Fi network's name, the shop's name of a payment code, or
+  // the text (up to 300 characters).
+  string content = 2;
+  // The registrable domain of a link.
+  string domain = 3;
+  // E.164, from a phone code, a contact card, or a telephone or WhatsApp link.
+  string phone = 4;
+  // A payment code's merchant number.
+  string merchant_id = 5;
+  // Something in the code was read and left out.
+  bool content_withheld = 6;
+  // In a video: the time of the first frame it is in, in milliseconds.
+  int64 frame_ms = 7;
+}
+
+enum QrKind {
+  QR_KIND_UNSPECIFIED = 0;
+  QR_KIND_LINK = 1;
+  QR_KIND_PHONE = 2;
+  QR_KIND_PAYMENT = 3;
+  QR_KIND_WIFI = 4;
+  QR_KIND_OTHER = 5;
 }
 
 // AuthorFlag says an author's bot level changed (topic analysis.author.v1,
