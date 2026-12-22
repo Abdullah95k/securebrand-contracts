@@ -623,6 +623,17 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"a person as a brand", "tracked_brand.json", "type: want brand", func(m proto.Message) {
 			m.(*portalv1.TrackedBrand).Type = "person_public"
 		}},
+		{"a brand's English name twice", "tracked_brand.json", "name_en: the name itself", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.NameEn = b.Name
+		}},
+		{"a brand's English name among its spellings", "tracked_brand.json", "the name itself", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.NameEn = b.Spellings[0]
+		}},
+		{"a one-letter English name", "tracked_brand.json", "name_en: ", func(m proto.Message) {
+			m.(*portalv1.TrackedBrand).NameEn = "D"
+		}},
 		{"a brand without a name", "tracked_brand.json", "name: a name must have", func(m proto.Message) {
 			m.(*portalv1.TrackedBrand).Name = ""
 		}},

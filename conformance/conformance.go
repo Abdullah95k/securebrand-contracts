@@ -1892,13 +1892,19 @@ func TrackedBrand(m *portalv1.TrackedBrand, _ Options) error {
 		p.addf("type: want brand, product, organization or media_outlet")
 	}
 	checkTrackedName(&p, "name", m.GetName())
+	if en := m.GetNameEn(); en != "" {
+		checkTrackedName(&p, "name_en", en)
+		if en == m.GetName() {
+			p.addf("name_en: the name itself, leave it empty")
+		}
+	}
 	if n := len(m.GetSpellings()); n > maxBrandSpellings {
 		p.addf("%d spellings: at most %d", n, maxBrandSpellings)
 	}
 	prev := ""
 	for i, s := range m.GetSpellings() {
 		checkTrackedName(&p, fmt.Sprintf("spellings[%d]", i), s)
-		if s == m.GetName() {
+		if s == m.GetName() || s == m.GetNameEn() {
 			p.addf("spellings[%d]: the name itself", i)
 		}
 		if i > 0 && s <= prev {

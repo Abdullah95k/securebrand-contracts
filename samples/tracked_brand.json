@@ -3,6 +3,7 @@
   "brand_ref": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
   "sent_at": "2026-12-23T08:00:00Z",
   "type": "brand",
-  "name": "Demotel",
-  "spellings": ["demo tel", "ديمو تيل"]
+  "name": "ديموتيل",
+  "spellings": ["demo tel", "ديمو تيل"],
+  "name_en": "Demotel"
 }

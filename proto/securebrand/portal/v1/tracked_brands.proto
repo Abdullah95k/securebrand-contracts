@@ -21,8 +21,8 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 //   sent_at is not newer, or that fails conformance, is passed over.
 // - A tombstone says that nobody follows the brand any more. sb-analysis
 //   forgets brand_ref and the spellings it has only from here, and sends a
-//   tombstone for the same key on its answers' topic. An entity
-//   that readings already name stays, as a public brand like any other.
+//   tombstone for the same key on its answers' topic. An entity that
+//   readings already name stays, as a public brand like any other.
 // - It never says who follows a brand: no organisation, role or platform. A
 //   brand that two organisations follow can come twice, under two refs; that
 //   shows how many follow it, not who. All brands together still show who
@@ -51,8 +51,13 @@ message TrackedBrand {
   // The brand's name as our team writes it.
   string name = 5;
   // Other spellings, by the rules of TrackedName.text: sorted by byte order,
-  // each once, without the name itself. At most 50. They can hold names of
+  // each once, without name and name_en. At most 50. They can hold names of
   // the brand's products. One that is an entity of its own stays that entity,
   // and never makes the brand that entity.
   repeated string spellings = 6;
+  // The brand's English name, by the rules of TrackedName.text. Empty when
+  // our team gave none or when name is already the English one. sb-analysis
+  // finds the brand's entity by name and name_en, never by a spelling alone,
+  // and makes a new entity's readable ID from it.
+  string name_en = 7;
 }

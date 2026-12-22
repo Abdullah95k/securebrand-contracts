@@ -27,10 +27,11 @@ const (
 	TrackedBrandState_TRACKED_BRAND_STATE_UNSPECIFIED TrackedBrandState = 0
 	// The brand is this entity, one the registry had or a new one.
 	TrackedBrandState_TRACKED_BRAND_STATE_LINKED TrackedBrandState = 1
-	// Our team decides: the name fits more than one entity, only a generic
-	// name, or something that is no brand, product, organization or media
-	// outlet (these four count as one: a bank can be either of two). Until
-	// then the brand has no entity ID.
+	// Our team decides: the names fit more than one entity, only a generic
+	// name, something that is no brand, product, organization or media outlet
+	// (these four count as one: a bank can be either of two), or no entity
+	// while one of the spellings is one. Until then the brand has no entity
+	// ID.
 	TrackedBrandState_TRACKED_BRAND_STATE_UNDER_REVIEW TrackedBrandState = 2
 	TrackedBrandState_TRACKED_BRAND_STATE_REFUSED      TrackedBrandState = 3
 )
@@ -138,9 +139,9 @@ func (TrackedBrandRefusal) EnumDescriptor() ([]byte, []int) {
 // brand_ref). Since v1.17.0. The key's latest value holds: the entity ID
 // changes when two entities turn out to be one. A tombstone for a brand_ref
 // ends its answer too: sb-analysis sends one here for the same key, because
-// the ID can be a readable name. No names, but the ID is usually made from one, so it is not
-// logged beside a brand_ref; only the portal reads the topic, and the writer
-// skips it.
+// the ID can be a readable name. No names, but the ID is usually made from
+// one, so it is not logged beside a brand_ref; only the portal reads the
+// topic, and the writer skips it.
 type TrackedBrandEntity struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
