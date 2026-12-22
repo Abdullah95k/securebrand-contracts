@@ -28,7 +28,7 @@ const (
 	// The brand is this entity, one the registry had or a new one.
 	TrackedBrandState_TRACKED_BRAND_STATE_LINKED TrackedBrandState = 1
 	// Our team decides: the name fits more than one entity, or one of another
-	// type. Readings can't name the brand by this ref until then.
+	// type. Until then the brand has no entity ID.
 	TrackedBrandState_TRACKED_BRAND_STATE_UNDER_REVIEW TrackedBrandState = 2
 	TrackedBrandState_TRACKED_BRAND_STATE_REFUSED      TrackedBrandState = 3
 )
@@ -152,9 +152,9 @@ type TrackedBrandEntity struct {
 	Reason TrackedBrandRefusal `protobuf:"varint,6,opt,name=reason,proto3,enum=securebrand.analysis.v1.TrackedBrandRefusal" json:"reason,omitempty"`
 	// When sb-analysis decided this.
 	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
-	// Since when new readings can name the entity. An older reading has no
-	// entry for it, so a page shows no mood before this time. Set exactly when
-	// state is LINKED; before decided_at when the registry knew the brand.
+	// Since when new readings can carry the entity ID. An older one names the
+	// brand by the words used, without an ID. Set exactly when state is LINKED;
+	// before decided_at when the registry knew the brand.
 	KnownSince *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=known_since,json=knownSince,proto3" json:"known_since,omitempty"`
 	Provenance *Provenance            `protobuf:"bytes,9,opt,name=provenance,proto3" json:"provenance,omitempty"`
 }

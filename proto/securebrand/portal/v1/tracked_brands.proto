@@ -13,9 +13,10 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // the brand's entity ID, the one EntityMention.entity_id carries.
 //
 // Rules:
-// - Without an entity ID a brand has no mood: a reading made before the
-//   brand is known keeps an empty entity_id and is not sent again. So a
-//   brand is sent as soon as our team accepts it, before its texts are read.
+// - A reading made before the brand is known names it only by the words used
+//   (EntityMention.name) and is not sent again: the portal ties it to the
+//   brand by its spellings. So a brand is sent as soon as our team accepts
+//   it.
 // - A record replaces the one before with the same brand_ref. A record whose
 //   sent_at is not newer, or that fails conformance, is passed over.
 // - A tombstone says that nobody follows the brand any more. sb-analysis
