@@ -1844,23 +1844,156 @@ func TrackedNames(m *portalv1.TrackedNames, _ Options) error {
 	prev := ""
 	for i, n := range m.GetNames() {
 		text := n.GetText()
-		if _, err := contracts.NameForms(text); err != nil {
-			p.addf("names[%d]: %v", i, err)
-		}
-		switch {
-		case strings.TrimSpace(text) != text:
-			p.addf("names[%d]: space around the text", i)
-		case strings.ContainsFunc(text, unicode.IsControl):
-			p.addf("names[%d]: a control character", i)
-		}
-		if c := utf8.RuneCountInString(text); c > maxTrackedNameChars {
-			p.addf("names[%d]: %d characters, at most %d", i, c, maxTrackedNameChars)
-		}
+		checkTrackedName(&p, fmt.Sprintf("names[%d]", i), text)
 		if i > 0 && text <= prev {
 			p.addf("names[%d]: names must be sorted, each once", i)
 		}
 		prev = text
 	}
+	return p.Err()
+}
+
+// checkTrackedName checks one spelling to look for, naming its place only.
+func checkTrackedName(p *Problems, place, text string) {
+	if _, err := contracts.NameForms(text); err != nil {
+		p.addf("%s: %v", place, err)
+	}
+	switch {
+	case strings.TrimSpace(text) != text:
+		p.addf("%s: space around the text", place)
+	case strings.ContainsFunc(text, unicode.IsControl):
+		p.addf("%s: a control character", place)
+	}
+	if c := utf8.RuneCountInString(text); c > maxTrackedNameChars {
+		p.addf("%s: %d characters, at most %d", place, c, maxTrackedNameChars)
+	}
+}
+
+// brandTypes are the types of EntityMention.type a tracked brand can have.
+var brandTypes = map[string]bool{"brand": true, "product": true, "organization": true, "media_outlet": true}
+
+const maxBrandSpellings = 50
+
+// TrackedBrand checks a portal.tracked_brands.v1 record. A problem names a
+// place in the record, never a name: consumers log what this returns. Since
+// v1.17.0.
+func TrackedBrand(m *portalv1.TrackedBrand, _ Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetBrandRef()) {
+		p.addf("brand_ref: want a lower-case UUID")
+	}
+	if m.GetSentAt() == nil {
+		p.addf("sent_at missing")
+	}
+	if !brandTypes[m.GetType()] {
+		p.addf("type: want brand, product, organization or media_outlet")
+	}
+	checkTrackedName(&p, "name", m.GetName())
+	if en := m.GetNameEn(); en != "" {
+		checkTrackedName(&p, "name_en", en)
+		if en == m.GetName() {
+			p.addf("name_en: the name itself, leave it empty")
+		}
+	}
+	if n := len(m.GetSpellings()); n > maxBrandSpellings {
+		p.addf("%d spellings: at most %d", n, maxBrandSpellings)
+	}
+	prev := ""
+	for i, s := range m.GetSpellings() {
+		checkTrackedName(&p, fmt.Sprintf("spellings[%d]", i), s)
+		if s == m.GetName() || s == m.GetNameEn() {
+			p.addf("spellings[%d]: the name itself", i)
+		}
+		if i > 0 && s <= prev {
+			p.addf("spellings[%d]: spellings must be sorted, each once", i)
+		}
+		prev = s
+	}
+	return p.Err()
+}
+
+// TrackedBrandEntity checks an analysis.tracked_brand_entities.v1 record.
+// Since v1.17.0.
+func TrackedBrandEntity(m *analysisv1.TrackedBrandEntity, _ Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetBrandRef()) {
+		p.addf("brand_ref: want the brand's lower-case UUID")
+	}
+	if m.GetBrandEventId() == "" {
+		p.addf("brand_event_id empty: it names the record answered")
+	}
+	linked := m.GetState() == analysisv1.TrackedBrandState_TRACKED_BRAND_STATE_LINKED
+	refused := m.GetState() == analysisv1.TrackedBrandState_TRACKED_BRAND_STATE_REFUSED
+	_, stateKnown := analysisv1.TrackedBrandState_name[int32(m.GetState())]
+	_, reasonKnown := analysisv1.TrackedBrandRefusal_name[int32(m.GetReason())]
+	switch {
+	case !stateKnown:
+		p.addf("state %d is not in TrackedBrandState", m.GetState())
+	case !reasonKnown:
+		p.addf("reason %d is not in TrackedBrandRefusal", m.GetReason())
+	case m.GetState() == analysisv1.TrackedBrandState_TRACKED_BRAND_STATE_UNSPECIFIED:
+		p.addf("state unspecified")
+	case refused != (m.GetReason() != analysisv1.TrackedBrandRefusal_TRACKED_BRAND_REFUSAL_UNSPECIFIED):
+		p.addf("reason is set exactly when the brand is refused")
+	}
+	if linked != (m.GetEntityId() != "") {
+		p.addf("entity_id is set exactly when the brand is linked")
+	}
+	if linked != (m.GetKnownSince() != nil) {
+		p.addf("known_since is set exactly when the brand is linked")
+	}
+	former := map[string]bool{"": true, m.GetEntityId(): true}
+	for i, id := range m.GetFormerEntityIds() {
+		if !linked || former[id] {
+			p.addf("former_entity_ids[%d]: each once, not empty, not entity_id, and only when linked", i)
+		}
+		former[id] = true
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	} else if m.GetKnownSince().AsTime().After(m.GetDecidedAt().AsTime()) {
+		p.addf("known_since is after decided_at")
+	}
+	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+// KeywordActionOutcome checks an analysis.keyword_action_outcomes.v1 record.
+// Since v1.17.0.
+func KeywordActionOutcome(m *analysisv1.KeywordActionOutcome, _ Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if !uuidRE.MatchString(m.GetActionId()) {
+		p.addf("action_id %q: want the action's lower-case UUID", m.GetActionId())
+	}
+	refused := m.GetResult() == analysisv1.KeywordActionResult_KEYWORD_ACTION_RESULT_REFUSED
+	_, resultKnown := analysisv1.KeywordActionResult_name[int32(m.GetResult())]
+	_, reasonKnown := analysisv1.KeywordActionRefusal_name[int32(m.GetReason())]
+	switch {
+	case !resultKnown:
+		p.addf("result %d is not in KeywordActionResult", m.GetResult())
+	case !reasonKnown:
+		p.addf("reason %d is not in KeywordActionRefusal", m.GetReason())
+	case m.GetResult() == analysisv1.KeywordActionResult_KEYWORD_ACTION_RESULT_UNSPECIFIED:
+		p.addf("result unspecified")
+	case refused != (m.GetReason() != analysisv1.KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_UNSPECIFIED):
+		p.addf("reason is set exactly when the action is refused")
+	}
+	if id := m.GetKeywordId(); id != "" && !contracts.ValidKeywordID(id) {
+		p.addf("keyword_id: want KeywordID(group, language, spelling)")
+	}
+	if m.GetDecidedAt() == nil {
+		p.addf("decided_at missing")
+	}
+	checkProvenance(&p, m.GetProvenance())
 	return p.Err()
 }
 

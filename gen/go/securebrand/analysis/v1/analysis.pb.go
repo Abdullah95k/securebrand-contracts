@@ -613,12 +613,14 @@ type EntityMention struct {
 	EntityId string `protobuf:"bytes,1,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
 	// The registry's name, or the words used when unlinked.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// brand, product, organization, person_public, place, event,
-	// media_outlet or other.
+	// brand, product, organization, person_public, position (an office,
+	// whoever holds it), place, event, media_outlet or other.
 	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
 	// Sentiment toward this entity (aspect-based).
 	Sentiment *Sentiment `protobuf:"bytes,4,opt,name=sentiment,proto3" json:"sentiment,omitempty"`
-	// What the sentiment is about: price, network, customer_service...
+	// What the sentiment is about, one per entity: price, quality, network,
+	// internet, customer_service, delivery, billing, app, staff, availability,
+	// offers, reliability, safety, management, general or other.
 	Aspect string `protobuf:"bytes,5,opt,name=aspect,proto3" json:"aspect,omitempty"`
 	// text, image or video.
 	Origin string `protobuf:"bytes,6,opt,name=origin,proto3" json:"origin,omitempty"`
@@ -902,10 +904,17 @@ type ItemAnalysis struct {
 	PrivatePersonMentions int32 `protobuf:"varint,26,opt,name=private_person_mentions,json=privatePersonMentions,proto3" json:"private_person_mentions,omitempty"`
 	// True when every provider refused to analyse the item.
 	Refused bool `protobuf:"varint,27,opt,name=refused,proto3" json:"refused,omitempty"`
-	// Advertising: affiliate, own, paid, hidden or sale; empty when the item
-	// is not an ad.
+	// Advertising: affiliate, own (a business promoting its own offers), paid
+	// (disclosed), hidden (looks paid, not disclosed) or sale (a private person
+	// selling or buying); empty when the item is not an ad. Judged from the
+	// item's text alone; its pictures have their own on analysis.media.v1.
 	AdType string `protobuf:"bytes,28,opt,name=ad_type,json=adType,proto3" json:"ad_type,omitempty"`
-	// Possible legal or platform-policy breaches, for human review.
+	// Possible legal or platform-policy breaches, for human review:
+	// hate_speech, threat, incitement, terrorism, child_safety,
+	// sexual_content, graphic_violence, self_harm, drugs, weapons, gambling,
+	// regulated_goods, fraud_scam, unlicensed_finance, counterfeit, privacy,
+	// defamation, misinformation, extortion, religious_offense or
+	// other_illegal.
 	Legal []string `protobuf:"bytes,29,rep,name=legal,proto3" json:"legal,omitempty"`
 	// The author's bot level when the item was analysed: empty, suspected,
 	// likely or confirmed. Later changes arrive on analysis.author.v1.
@@ -926,10 +935,13 @@ type ItemAnalysis struct {
 	// The topics above with their score and how each was found. Since v1.4.0.
 	TopicMatches []*TopicMatch `protobuf:"bytes,38,rep,name=topic_matches,json=topicMatches,proto3" json:"topic_matches,omitempty"`
 	// Why the item was read (owner D-093): "post" (every post is read),
-	// "brand" (a comment that names a tracked entity, by alias or keyword),
+	// "brand" (a comment that names a tracked entity, by alias or keyword, or
+	// a name of portal.tracked_names.v1; it can then have no linked entity),
 	// "top" (a comment among its post's most reacted), "sample" (the
 	// deterministic 1-in-N share of the rest) or "hot" (a comment on a hot-tier
-	// account's post). Empty for items read before v1.6.0. Since v1.6.0.
+	// account's post). The reason when it was read: a comment that climbs into
+	// the top later keeps "sample". Empty for items read before v1.6.0. Since
+	// v1.6.0.
 	ReadReason string `protobuf:"bytes,39,opt,name=read_reason,json=readReason,proto3" json:"read_reason,omitempty"`
 }
 

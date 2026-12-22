@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/analysis/v1/analysis.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// TrackedBrandEntity: which entity a brand of portal.tracked_brands.v1 is
+// (topic analysis.tracked_brand_entities.v1, compacted, one partition, key:
+// brand_ref). Since v1.17.0. The key's latest value holds: the entity ID
+// changes when two entities turn out to be one. A tombstone for a brand_ref
+// ends its answer too: sb-analysis sends one here for the same key, because
+// the ID can be a readable name. No names, but the ID is usually made from
+// one, so it is not logged beside a brand_ref; only the portal reads the
+// topic, and the writer skips it.
+message TrackedBrandEntity {
+  string event_id = 1;
+  string brand_ref = 2;
+  // The event_id of the TrackedBrand record this answers, so the portal sees
+  // whether its newest spellings were looked at.
+  string brand_event_id = 3;
+  TrackedBrandState state = 4;
+  // The registry's ID. Set exactly when state is LINKED.
+  string entity_id = 5;
+  // Set exactly when state is REFUSED.
+  TrackedBrandRefusal reason = 6;
+  // When sb-analysis decided this.
+  google.protobuf.Timestamp decided_at = 7;
+  // Since when new readings can carry the entity ID. An older one names the
+  // brand by the words used, without an ID. Set exactly when state is LINKED;
+  // before decided_at when the registry knew the brand.
+  // A spelling added later is linked only from then on.
+  google.protobuf.Timestamp known_since = 8;
+  Provenance provenance = 9;
+  // Every ID the entity had before a merge: older readings still carry them,
+  // so the portal reads those as this brand too. entity_id is the current
+  // one and not among them. Only when state is LINKED.
+  repeated string former_entity_ids = 10;
+}
+
+enum TrackedBrandState {
+  TRACKED_BRAND_STATE_UNSPECIFIED = 0;
+  // The brand is this entity, one the registry had or a new one.
+  TRACKED_BRAND_STATE_LINKED = 1;
+  // Our team decides: the names fit more than one entity, only a generic
+  // name, something that is no brand, product, organization or media outlet
+  // (these four count as one: a bank can be either of two), or no entity
+  // while one of the spellings is one. Until then the brand has no entity
+  // ID.
+  TRACKED_BRAND_STATE_UNDER_REVIEW = 2;
+  TRACKED_BRAND_STATE_REFUSED = 3;
+}
+
+// Why a brand was refused. A fixed list; new classes need a new minor
+// version.
+enum TrackedBrandRefusal {
+  TRACKED_BRAND_REFUSAL_UNSPECIFIED = 0;
+  // The record fails conformance.
+  TRACKED_BRAND_REFUSAL_INVALID = 1;
+  // It names no brand, product, organization or media outlet but a person or
+  // a place. Only our team says so, never the code. An everyday word can be a
+  // brand: such a spelling is marked ambiguous instead.
+  TRACKED_BRAND_REFUSAL_NOT_A_BRAND = 2;
+}

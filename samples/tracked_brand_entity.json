@@ -1,0 +1,12 @@
+{
+  "event_id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f:1",
+  "brand_ref": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+  "brand_event_id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f:2026-12-23T08:00:00Z",
+  "state": "TRACKED_BRAND_STATE_LINKED",
+  "entity_id": "demotel",
+  "decided_at": "2026-12-23T08:01:00Z",
+  "known_since": "2026-12-23T08:01:00Z",
+  "former_entity_ids": ["demo-tel"],
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0",
+    "analyzed_at": "2026-12-23T08:01:00Z", "analysis_version": 1, "purpose": "current"}
+}

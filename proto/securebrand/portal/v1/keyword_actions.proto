@@ -4,9 +4,11 @@ syntax = "proto3";
 // keywords page (owner, 20 Dec, client CD-126; D-094, D-095, REQ-027).
 // Topic portal.keyword_actions.v1, kept for good, key: the action ID. The
 // client service sends it; sb-analysis applies it to the discovered terms
-// and publishes the outcome on analysis.discovered_keywords.v1 and
-// analysis.keyword_overrides.v1. The owner's own list (KEYWORD_LIST) is not
-// changed here: sb-analysis refuses an action on one of its keywords.
+// and publishes the terms on analysis.discovered_keywords.v1 and
+// analysis.keyword_overrides.v1, and since v1.17.0 what became of the action
+// on analysis.keyword_action_outcomes.v1. The owner's own list
+// (KEYWORD_LIST) is not changed here: sb-analysis refuses an action on one of
+// its keywords.
 // Since v1.10.0.
 package securebrand.portal.v1;
 

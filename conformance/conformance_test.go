@@ -62,6 +62,13 @@ var check = map[string]struct {
 	"client_sources_applied": {func() proto.Message { return &analysisv1.ClientSourcesApplied{} }, func(m proto.Message, o Options) error {
 		return ClientSourcesApplied(m.(*analysisv1.ClientSourcesApplied), o)
 	}},
+	"tracked_brand": {func() proto.Message { return &portalv1.TrackedBrand{} }, func(m proto.Message, o Options) error { return TrackedBrand(m.(*portalv1.TrackedBrand), o) }},
+	"tracked_brand_entity": {func() proto.Message { return &analysisv1.TrackedBrandEntity{} }, func(m proto.Message, o Options) error {
+		return TrackedBrandEntity(m.(*analysisv1.TrackedBrandEntity), o)
+	}},
+	"keyword_action_outcome": {func() proto.Message { return &analysisv1.KeywordActionOutcome{} }, func(m proto.Message, o Options) error {
+		return KeywordActionOutcome(m.(*analysisv1.KeywordActionOutcome), o)
+	}},
 	"face_action_outcome": {func() proto.Message { return &analysisv1.FaceActionOutcome{} }, func(m proto.Message, o Options) error { return FaceActionOutcome(m.(*analysisv1.FaceActionOutcome), o) }},
 }
 
@@ -609,6 +616,77 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"tracked names without their time", "tracked_names.json", "sent_at missing", func(m proto.Message) {
 			m.(*portalv1.TrackedNames).SentAt = nil
+		}},
+		{"a brand by its name", "tracked_brand.json", "brand_ref: want a lower-case UUID", func(m proto.Message) {
+			m.(*portalv1.TrackedBrand).BrandRef = "demotel"
+		}},
+		{"a person as a brand", "tracked_brand.json", "type: want brand", func(m proto.Message) {
+			m.(*portalv1.TrackedBrand).Type = "person_public"
+		}},
+		{"a brand's English name twice", "tracked_brand.json", "name_en: the name itself", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.NameEn = b.Name
+		}},
+		{"a brand's English name among its spellings", "tracked_brand.json", "the name itself", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.NameEn = b.Spellings[0]
+		}},
+		{"a one-letter English name", "tracked_brand.json", "name_en: ", func(m proto.Message) {
+			m.(*portalv1.TrackedBrand).NameEn = "D"
+		}},
+		{"a brand without a name", "tracked_brand.json", "name: a name must have", func(m proto.Message) {
+			m.(*portalv1.TrackedBrand).Name = ""
+		}},
+		{"a brand's name among its spellings", "tracked_brand.json", "spellings[0]: the name itself", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.Name = b.Spellings[0]
+		}},
+		{"a brand's spellings out of order", "tracked_brand.json", "sorted, each once", func(m proto.Message) {
+			s := m.(*portalv1.TrackedBrand).Spellings
+			s[0], s[1] = s[1], s[0]
+		}},
+		{"a brand with too many spellings", "tracked_brand.json", "51 spellings: at most 50", func(m proto.Message) {
+			b := m.(*portalv1.TrackedBrand)
+			b.Spellings = nil
+			for i := range 51 {
+				b.Spellings = append(b.Spellings, fmt.Sprintf("demo%02d", i))
+			}
+		}},
+		{"a linked brand without its entity", "tracked_brand_entity.json", "entity_id is set exactly when", func(m proto.Message) {
+			m.(*analysisv1.TrackedBrandEntity).EntityId = ""
+		}},
+		{"a brand under review with an entity", "tracked_brand_entity.json", "entity_id is set exactly when", func(m proto.Message) {
+			m.(*analysisv1.TrackedBrandEntity).State = analysisv1.TrackedBrandState_TRACKED_BRAND_STATE_UNDER_REVIEW
+		}},
+		{"a refused brand without a reason", "tracked_brand_entity.json", "reason is set exactly when", func(m proto.Message) {
+			e := m.(*analysisv1.TrackedBrandEntity)
+			e.State, e.EntityId, e.KnownSince = analysisv1.TrackedBrandState_TRACKED_BRAND_STATE_REFUSED, "", nil
+		}},
+		{"a brand known only later", "tracked_brand_entity.json", "known_since is after decided_at", func(m proto.Message) {
+			e := m.(*analysisv1.TrackedBrandEntity)
+			e.KnownSince = timestamppb.New(e.DecidedAt.AsTime().Add(time.Minute))
+		}},
+		{"a brand's own ID among its former ones", "tracked_brand_entity.json", "former_entity_ids[1]: each once", func(m proto.Message) {
+			e := m.(*analysisv1.TrackedBrandEntity)
+			e.FormerEntityIds = append(e.FormerEntityIds, e.EntityId)
+		}},
+		{"a brand answer with an unknown state", "tracked_brand_entity.json", "not in TrackedBrandState", func(m proto.Message) {
+			m.(*analysisv1.TrackedBrandEntity).State = 9
+		}},
+		{"a brand answer to no record", "tracked_brand_entity.json", "brand_event_id empty", func(m proto.Message) {
+			m.(*analysisv1.TrackedBrandEntity).BrandEventId = ""
+		}},
+		{"a keyword refusal without a reason", "keyword_action_outcome.json", "reason is set exactly when", func(m proto.Message) {
+			m.(*analysisv1.KeywordActionOutcome).Reason = analysisv1.KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_UNSPECIFIED
+		}},
+		{"an applied keyword action with a reason", "keyword_action_outcome.json", "reason is set exactly when", func(m proto.Message) {
+			m.(*analysisv1.KeywordActionOutcome).Result = analysisv1.KeywordActionResult_KEYWORD_ACTION_RESULT_APPLIED
+		}},
+		{"a keyword outcome with an unknown reason", "keyword_action_outcome.json", "not in KeywordActionRefusal", func(m proto.Message) {
+			m.(*analysisv1.KeywordActionOutcome).Reason = 99
+		}},
+		{"a keyword outcome by a word", "keyword_action_outcome.json", "keyword_id: want KeywordID", func(m proto.Message) {
+			m.(*analysisv1.KeywordActionOutcome).KeywordId = "a word"
 		}},
 		{"applied answer without a state", "client_sources_applied.json", "state unspecified", func(m proto.Message) {
 			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_UNSPECIFIED

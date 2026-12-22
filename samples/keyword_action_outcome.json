@@ -1,0 +1,10 @@
+{
+  "event_id": "5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6:1",
+  "action_id": "5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6",
+  "result": "KEYWORD_ACTION_RESULT_REFUSED",
+  "reason": "KEYWORD_ACTION_REFUSAL_LISTED",
+  "keyword_id": "telecom:ar:انقطاع الکهرباء",
+  "decided_at": "2026-12-23T08:02:00Z",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0",
+    "analyzed_at": "2026-12-23T08:02:00Z", "analysis_version": 1, "purpose": "current"}
+}

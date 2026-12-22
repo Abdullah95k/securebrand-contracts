@@ -151,6 +151,8 @@ Posts and comments are separate (the owner's decision), and counts are separate 
 
 Since v1.16.0, `portal.tracked_names.v1` (compacted, one key) holds the names the organisations follow as one set, so that sb-analysis reads every comment naming one (owner D-112). Each record replaces the whole set. Both sides match by one rule, `NameIndex` in `names.go`: the portal must count only what was read. It never says whose a name is; only sb-analysis reads it, and no name reaches a log, a metric, a prompt or ClickHouse.
 
+Since v1.17.0, `portal.tracked_brands.v1` (compacted, keyed by a random `brand_ref`) sends each brand our team accepts, with its type, names and spellings, and `analysis.tracked_brand_entities.v1` answers with the brand's `entity_id`, the one readings carry. Readings made before the brand is known name it only by the words used, and are not sent again; the portal ties those by the spellings. It never says who follows a brand, and it decides nothing about which comments are read: that stays with the tracked names. `analysis.keyword_action_outcomes.v1` says what became of each keyword action. The portal reads both answers from Kafka itself; the writer skips all three topics.
+
 ## The rules collectors follow
 
 1. Only add fields; never rename, renumber or remove. A breaking change is a new major version (`content.post.v2`), run in parallel during migration.
