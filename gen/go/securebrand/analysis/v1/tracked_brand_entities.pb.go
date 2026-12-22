@@ -136,8 +136,9 @@ func (TrackedBrandRefusal) EnumDescriptor() ([]byte, []int) {
 // TrackedBrandEntity: which entity a brand of portal.tracked_brands.v1 is
 // (topic analysis.tracked_brand_entities.v1, compacted, one partition, key:
 // brand_ref). Since v1.17.0. The key's latest value holds: the entity ID
-// changes when two entities turn out to be one. A tombstone follows the
-// brand's own. No names, but the ID is usually made from one, so it is not
+// changes when two entities turn out to be one. A tombstone for a brand_ref
+// ends its answer too: sb-analysis sends one here for the same key, because
+// the ID can be a readable name. No names, but the ID is usually made from one, so it is not
 // logged beside a brand_ref; only the portal reads the topic, and the writer
 // skips it.
 type TrackedBrandEntity struct {

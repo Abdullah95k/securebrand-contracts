@@ -35,7 +35,8 @@ const (
 //   - A record replaces the one before with the same brand_ref. A record whose
 //     sent_at is not newer, or that fails conformance, is passed over.
 //   - A tombstone says that nobody follows the brand any more. sb-analysis
-//     forgets brand_ref and the spellings it has only from here. An entity
+//     forgets brand_ref and the spellings it has only from here, and sends a
+//     tombstone for the same key on its answers' topic. An entity
 //     that readings already name stays, as a public brand like any other.
 //   - It never says who follows a brand: no organisation, role or platform. A
 //     brand that two organisations follow can come twice, under two refs; that
@@ -69,7 +70,9 @@ type TrackedBrand struct {
 	// The brand's name as our team writes it.
 	Name string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
 	// Other spellings, by the rules of TrackedName.text: sorted by byte order,
-	// each once, without the name itself. At most 50.
+	// each once, without the name itself. At most 50. They can hold names of
+	// the brand's products. One that is an entity of its own stays that entity,
+	// and never makes the brand that entity.
 	Spellings []string `protobuf:"bytes,6,rep,name=spellings,proto3" json:"spellings,omitempty"`
 }
 
