@@ -16,8 +16,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
+	"google.golang.org/protobuf/proto"
 	"gopkg.in/yaml.v3"
 
 	contracts "github.com/abdullah95k/securebrand-contracts"
@@ -1811,6 +1813,54 @@ func ClientSources(m *portalv1.ClientSources, opt Options) error {
 			p.addf("%s: accounts must be sorted, each once (%q after %q)", field, id, prev)
 		}
 		prev = id
+	}
+	return p.Err()
+}
+
+// The limits of a TrackedNames record.
+const (
+	maxTrackedNames     = 10_000
+	maxTrackedNameChars = 100
+	maxTrackedNameBytes = 900_000
+)
+
+func letterOrDigit(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+// TrackedNames checks a portal.tracked_names.v1 record (D-112). A problem
+// names a place in the list, never a name: consumers log what this returns.
+// Since v1.16.0.
+func TrackedNames(m *portalv1.TrackedNames, _ Options) error {
+	var p Problems
+	if m.GetEventId() == "" {
+		p.addf("event_id empty")
+	}
+	if m.GetSentAt() == nil {
+		p.addf("sent_at missing")
+	}
+	if n := len(m.GetNames()); n > maxTrackedNames {
+		p.addf("%d names: at most %d", n, maxTrackedNames)
+	}
+	if n := proto.Size(m); n > maxTrackedNameBytes {
+		p.addf("%d bytes: at most %d", n, maxTrackedNameBytes)
+	}
+	prev := ""
+	for i, n := range m.GetNames() {
+		text := n.GetText()
+		switch {
+		case !strings.ContainsFunc(text, letterOrDigit):
+			p.addf("names[%d]: nothing to look for", i)
+		case strings.TrimSpace(text) != text:
+			p.addf("names[%d]: space around the text", i)
+		case strings.ContainsFunc(text, unicode.IsControl):
+			p.addf("names[%d]: a control character", i)
+		}
+		if c := utf8.RuneCountInString(text); c > maxTrackedNameChars {
+			p.addf("names[%d]: %d characters, at most %d", i, c, maxTrackedNameChars)
+		}
+		if i > 0 && text <= prev {
+			p.addf("names[%d]: names must be sorted, each once", i)
+		}
+		prev = text
 	}
 	return p.Err()
 }

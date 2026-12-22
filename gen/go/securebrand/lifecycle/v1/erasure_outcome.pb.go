@@ -27,7 +27,9 @@ const (
 	ErasureResult_ERASURE_RESULT_UNSPECIFIED ErasureResult = 0
 	// Everything the service held about the subject is deleted or stands under
 	// the replacement: database, stored files and kept raw answers, and what it
-	// publishes again has been sent. Backups run out by their own time.
+	// publishes again has been sent. Two things are left: raw answers that a
+	// service keeps for 30 days at most may go by that rule, and backups are
+	// never rewritten; after a restore the erasure is applied again.
 	ErasureResult_ERASURE_RESULT_DONE ErasureResult = 1
 	// The service looked and held nothing about the subject. It knows them now
 	// all the same: later content goes under the replacement.

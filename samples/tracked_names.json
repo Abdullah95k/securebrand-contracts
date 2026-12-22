@@ -1,0 +1,9 @@
+{
+  "event_id": "tracked-names:2026-12-22T17:00:00Z",
+  "sent_at": "2026-12-22T17:00:00Z",
+  "names": [
+    {"text": "demotel"},
+    {"text": "ديمو تيل"},
+    {"text": "نور", "ambiguous": true}
+  ]
+}

@@ -1,6 +1,7 @@
 package conformance
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -57,6 +58,7 @@ var check = map[string]struct {
 	"account_location":   {func() proto.Message { return &analysisv1.AccountLocation{} }, func(m proto.Message, o Options) error { return AccountLocation(m.(*analysisv1.AccountLocation), o) }},
 	"audience_mix":       {func() proto.Message { return &analysisv1.AudienceMix{} }, func(m proto.Message, o Options) error { return AudienceMix(m.(*analysisv1.AudienceMix), o) }},
 	"client_sources":     {func() proto.Message { return &portalv1.ClientSources{} }, func(m proto.Message, o Options) error { return ClientSources(m.(*portalv1.ClientSources), o) }},
+	"tracked_names":      {func() proto.Message { return &portalv1.TrackedNames{} }, func(m proto.Message, o Options) error { return TrackedNames(m.(*portalv1.TrackedNames), o) }},
 	"client_sources_applied": {func() proto.Message { return &analysisv1.ClientSourcesApplied{} }, func(m proto.Message, o Options) error {
 		return ClientSourcesApplied(m.(*analysisv1.ClientSourcesApplied), o)
 	}},
@@ -582,6 +584,29 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"outcome with an unknown reason", "face_action_outcome.json", "not in FaceActionRefusal", func(m proto.Message) {
 			m.(*analysisv1.FaceActionOutcome).Reason = 7
 		}},
+		{"tracked names out of order", "tracked_names.json", "must be sorted, each once", func(m proto.Message) {
+			n := m.(*portalv1.TrackedNames)
+			n.Names[0], n.Names[1] = n.Names[1], n.Names[0]
+		}},
+		{"a tracked name twice", "tracked_names.json", "must be sorted, each once", func(m proto.Message) {
+			n := m.(*portalv1.TrackedNames)
+			n.Names[1].Text = n.Names[0].Text
+		}},
+		{"a tracked name of signs only", "tracked_names.json", "nothing to look for", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).Names[0].Text = "!!"
+		}},
+		{"a tracked name with space around it", "tracked_names.json", "space around the text", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).Names[0].Text = " demotel"
+		}},
+		{"a tracked name over two lines", "tracked_names.json", "a control character", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).Names[0].Text = "demo\ntel"
+		}},
+		{"a tracked name too long", "tracked_names.json", "101 characters, at most 100", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).Names[2].Text = strings.Repeat("ن", 101)
+		}},
+		{"tracked names without their time", "tracked_names.json", "sent_at missing", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).SentAt = nil
+		}},
 		{"applied answer without a state", "client_sources_applied.json", "state unspecified", func(m proto.Message) {
 			m.(*analysisv1.ClientSourcesApplied).State = analysisv1.ClientSourcesState_CLIENT_SOURCES_STATE_UNSPECIFIED
 		}},
@@ -664,5 +689,46 @@ func TestClientSourcesOpenAndEmpty(t *testing.T) {
 	m.Accounts, m.Closed = nil, false
 	if err := fn(m, Options{Production: true}); err != nil {
 		t.Fatalf("open with no accounts: %v", err)
+	}
+}
+
+// No organisation follows a name yet, or none does any more: valid.
+func TestTrackedNamesEmpty(t *testing.T) {
+	pm, fn := load(t, "../samples/tracked_names.json")
+	m := pm.(*portalv1.TrackedNames)
+	m.Names = nil
+	if err := fn(m, Options{Production: true}); err != nil {
+		t.Fatalf("an empty set: %v", err)
+	}
+}
+
+// The limits, and that a problem never repeats a name: consumers log it.
+func TestTrackedNamesLimits(t *testing.T) {
+	set := func(n, chars int) *portalv1.TrackedNames {
+		m := &portalv1.TrackedNames{EventId: "e", SentAt: timestamppb.Now()}
+		for i := range n {
+			m.Names = append(m.Names, &portalv1.TrackedName{Text: fmt.Sprintf("%05d", i) + strings.Repeat("ن", chars-5)})
+		}
+		return m
+	}
+	for _, c := range []struct {
+		n, chars int
+		want     string
+	}{
+		{10_000, 30, ""},
+		{10_001, 5, "10001 names: at most 10000"},
+		{10_000, 60, "bytes: at most 900000"},
+	} {
+		err := TrackedNames(set(c.n, c.chars), Options{})
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%d names of %d characters: %v", c.n, c.chars, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%d names of %d characters: got %v, want %q", c.n, c.chars, err, c.want)
+		}
+	}
+	bad := &portalv1.TrackedNames{Names: []*portalv1.TrackedName{{Text: "zz-secret\t"}, {Text: " aa-secret"}, {Text: "aa-secret" + strings.Repeat("x", 100)}}}
+	if err := TrackedNames(bad, Options{}); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Errorf("a problem must not repeat a name: %v", err)
 	}
 }

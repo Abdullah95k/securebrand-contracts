@@ -149,6 +149,8 @@ Posts and comments are separate (the owner's decision), and counts are separate 
 
 `securebrand.portal.v1` is what the client service sends: face actions (`portal.face_actions.v1`), keyword actions (`portal.keyword_actions.v1`) and, since v1.13.0, each organisation's sources (`portal.client_sources.v1`, compacted, keyed by the organisation's ID). A `ClientSources` record holds the organisation's whole current set of account IDs, each with a stored-only role (own or watched, owner D-102), and replaces the set in sb-analysis; `closed` closes the client and keeps its rows. It carries no names, list kinds or links, is never a request to collect, and is never stored in ClickHouse or written to logs. sb-analysis answers each record on `analysis.client_sources_applied.v1` (keyed by the organisation's ID, counts only: stored while applying is off, applied, or closed, and the last record passed over for failing the contract); the portal widens an organisation's scope only when its latest record is applied. sb-analysis answers each face action on `analysis.face_action_outcomes.v1` (applied or refused, with a reason class from a fixed list; a replay repeats the first outcome); organisations see "outside scope" and "not found" as one wording.
 
+Since v1.16.0, `portal.tracked_names.v1` (compacted, one key) holds the names the organisations follow as one set, so that sb-analysis reads every comment naming one (owner D-112). Each record replaces the whole set. It never says whose a name is; only sb-analysis reads it, and no name reaches a log, a metric, a prompt or ClickHouse.
+
 ## The rules collectors follow
 
 1. Only add fields; never rename, renumber or remove. A breaking change is a new major version (`content.post.v2`), run in parallel during migration.

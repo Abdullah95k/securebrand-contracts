@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package securebrand.portal.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/portal/v1;portalv1";
+
+// TrackedNames: the names the portal's organisations follow (their brands
+// and competitors), as one list, so that sb-analysis reads every comment
+// that names one and not only its sample. Topic portal.tracked_names.v1,
+// compacted, one partition, one key ("all"). Since v1.16.0 (owner D-112).
+//
+// Rules:
+// - A record is the whole current set over all real organisations and
+//   replaces the one before. A record whose sent_at is not newer than the
+//   current set's is passed over, and so is one that fails conformance or
+//   has no value (a tombstone never means "no names"): the last good set
+//   stays.
+// - An empty set is valid. sb-analysis warns about it, and about a set that
+//   lost more than half of its names, because a fault in the portal would
+//   look the same.
+// - It never says whose a name is: no organisation, brand, role, platform
+//   or number of followers. All names together still show who the clients
+//   are, so only sb-analysis reads the topic, the writer skips it, and no
+//   name is written to a log line, a metric label, a prompt or ClickHouse,
+//   and none is copied to an archive. A replaced set leaves Kafka within
+//   about a day (segment.ms 1 hour, max.compaction.lag.ms 1 day).
+// - A set too large for the limits below is not sent: the portal says so to
+//   its staff and never cuts the list.
+// - Names only decide which comments are read. They are no request to
+//   collect and no search keywords (KeywordAction adds those).
+// - A name can be a person's. An erasure doesn't reach this topic by
+//   itself: the portal takes the name off its lists and sends the set again.
+// - sb-analysis stores and counts first (record) and reads by the set only
+//   once that is switched on (apply). It may hold back a name found in too
+//   large a share of all comments until our team allows it. A report points
+//   at a name by event_id and its place in names, never by the word.
+message TrackedNames {
+  string event_id = 1;
+  // When the portal built this record.
+  google.protobuf.Timestamp sent_at = 2;
+  // Sorted by text in byte order, each text once. At most 10,000, and the
+  // record at most 900,000 bytes.
+  repeated TrackedName names = 3;
+}
+
+// TrackedName: one spelling to look for.
+message TrackedName {
+  // As people write it, in any language; at most 100 characters. Matched as
+  // whole words after folding (case, hamza, taa marbuta, vowel marks,
+  // digits), so a handle or a hashtag written as one word is a spelling of
+  // its own.
+  string text = 1;
+  // Also an everyday word. It never makes a comment read by itself; it is
+  // sent so that a report can show what it would add.
+  bool ambiguous = 2;
+}

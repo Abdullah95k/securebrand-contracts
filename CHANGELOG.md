@@ -2,6 +2,14 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.16.0, 22 December 2026
+
+Additive. The names clients follow, without saying whose they are (owner D-112, 22 Dec).
+
+- New compacted topic `portal.tracked_names.v1`, one key (`all`), with `TrackedNames` in `proto/securebrand/portal/v1/tracked_names.proto`: the whole current set of spellings over all organisations. Each has its text and whether it is also an everyday word. sb-analysis reads every comment that names one, once the owner has seen what that costs.
+- Conformance: a time, at most 10,000 names of at most 100 characters and 900,000 bytes in all, sorted, each once, no empty name and no name with control characters or spaces around it. With a sample and tests.
+- `ERASURE_RESULT_DONE`'s comment says what is left after it: raw answers kept for 30 days at most may go by that rule, and backups are never rewritten. No change of data.
+
 ## v1.15.0, 22 December 2026
 
 Additive. Each service's answer to an erasure, and who made a sound (owner D-098; both found by the client session, 22 Dec).
