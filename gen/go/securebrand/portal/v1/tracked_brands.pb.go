@@ -40,10 +40,11 @@ const (
 //   - It never says who follows a brand: no organisation, role or platform. A
 //     brand that two organisations follow can come twice, under two refs; that
 //     shows how many follow it, not who. All brands together still show who
-//     the clients are, so only sb-analysis reads the topic, the writer skips it, and the list
-//     itself is written to no log line, metric label or ClickHouse and copied
-//     to no archive. A brand's name reaches a prompt or ClickHouse only as an
-//     entity in a reading, as every registry entity's does.
+//     the clients are, so only sb-analysis reads the topic, the writer skips
+//     it, and the list itself is written to no log line, metric label or
+//     ClickHouse and copied to no archive. A brand's name reaches a prompt or
+//     ClickHouse only as an entity in a reading, as every registry entity's
+//     does.
 //   - It decides nothing about which comments are read. That stays with
 //     TrackedNames and its limits: a spelling known only from here makes no
 //     comment be read as naming a tracked entity.
