@@ -414,7 +414,9 @@ func (x *Completeness) GetCommentsCollected() int64 {
 }
 
 // Reason is a class of missing data, with how often it happened: wall,
-// private, removed, limit, rate_limited, parse_error, login_required.
+// private, removed, limit, rate_limited, parse_error, login_required, and
+// stalled (the job stopped making progress and was closed). Since v1.14.0
+// the last one is listed here; igs and tks sent it before.
 type Reason struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

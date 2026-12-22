@@ -2,6 +2,17 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.14.0, 22 December 2026
+
+Additive. Three analyses of images (owner D-109, 22 Dec), designed by the analysis session.
+
+- `MediaAnalysis` takes `screenshot` (28), `news_card` (29) and `qr_codes` (30), with the messages `CustomerScreenshot`, `NewsCard` and `QrCode` and their kinds. All three are unset or empty until sb-analysis switches them on, and stay so on older results.
+  - **Screenshot:** a customer's problem (speed test, no signal, app error, failed payment, support chat), the company or app, and the values that can be read. Never a customer's name or number.
+  - **News card:** what is written on a news or quote card, and the page it names. It never says that the page published it, nor whether it is true. The comparison with that page's own posts comes in a later version.
+  - **QR codes:** read by a library, not the AI; the link is never opened, a Wi-Fi password and a login secret are never kept. The domain and the E.164 number are in a standard form, for matching.
+- `Reason`'s comment lists the class `stalled`, which igs and tks already send. No change of data.
+- Conformance: a kind inside its enum and a confidence from 0 to 1; no long number in a screenshot's error text; a currency only with an amount; a card has its words, and a full date or none; what each QR kind needs, no login secret, no whole Wi-Fi code, no code twice. With samples and tests.
+
 ## v1.13.0, 21 December 2026
 
 Additive. Each organisation's sources from the portal, and the outcome of each face action (owner D-102, 21 Dec; asked for by the client session, reviewed with the analysis session).
