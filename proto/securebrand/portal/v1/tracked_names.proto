@@ -33,9 +33,12 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // - A name can be a person's. An erasure doesn't reach this topic by
 //   itself: the portal takes the name off its lists and sends the set again.
 // - sb-analysis stores and counts first (record) and reads by the set only
-//   once that is switched on (apply). It may hold back a name found in too
-//   large a share of all comments until our team allows it. A report points
-//   at a name by event_id and its place in names, never by the word.
+//   once that is switched on (apply). It holds back a name found in too
+//   large a share of all comments: an everyday word, which our team then
+//   takes off the list or writes with a word that goes with it. A report
+//   points at a name by event_id and its place in names, never by the word.
+// - Both sides match by one rule, contracts.NameIndex (names.go): the portal
+//   counts what a brand is named in, and must count only what was read.
 message TrackedNames {
   string event_id = 1;
   // When the portal built this record.
@@ -47,12 +50,8 @@ message TrackedNames {
 
 // TrackedName: one spelling to look for.
 message TrackedName {
-  // As people write it, in any language; at most 100 characters. Matched as
-  // whole words after folding (case, hamza, taa marbuta, vowel marks,
-  // digits), so a handle or a hashtag written as one word is a spelling of
-  // its own.
+  // As people write it, in any language: at most 100 characters, 2 to 80 once
+  // folded (contracts.NameForms). Matched as whole words, so a handle or a
+  // hashtag written as one word is a spelling of its own.
   string text = 1;
-  // Also an everyday word. It never makes a comment read by itself; it is
-  // sent so that a report can show what it would add.
-  bool ambiguous = 2;
 }

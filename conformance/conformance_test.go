@@ -592,7 +592,7 @@ func TestRulesCatchMistakes(t *testing.T) {
 			n := m.(*portalv1.TrackedNames)
 			n.Names[1].Text = n.Names[0].Text
 		}},
-		{"a tracked name of signs only", "tracked_names.json", "nothing to look for", func(m proto.Message) {
+		{"a tracked name of signs only", "tracked_names.json", "2 to 80 characters once folded", func(m proto.Message) {
 			m.(*portalv1.TrackedNames).Names[0].Text = "!!"
 		}},
 		{"a tracked name with space around it", "tracked_names.json", "space around the text", func(m proto.Message) {
@@ -603,6 +603,9 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"a tracked name too long", "tracked_names.json", "101 characters, at most 100", func(m proto.Message) {
 			m.(*portalv1.TrackedNames).Names[2].Text = strings.Repeat("ن", 101)
+		}},
+		{"a tracked name too long once folded", "tracked_names.json", "2 to 80 characters once folded", func(m proto.Message) {
+			m.(*portalv1.TrackedNames).Names[2].Text = strings.Repeat("ن", 81)
 		}},
 		{"tracked names without their time", "tracked_names.json", "sent_at missing", func(m proto.Message) {
 			m.(*portalv1.TrackedNames).SentAt = nil

@@ -1824,8 +1824,6 @@ const (
 	maxTrackedNameBytes = 900_000
 )
 
-func letterOrDigit(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
-
 // TrackedNames checks a portal.tracked_names.v1 record (D-112). A problem
 // names a place in the list, never a name: consumers log what this returns.
 // Since v1.16.0.
@@ -1846,9 +1844,10 @@ func TrackedNames(m *portalv1.TrackedNames, _ Options) error {
 	prev := ""
 	for i, n := range m.GetNames() {
 		text := n.GetText()
+		if _, err := contracts.NameForms(text); err != nil {
+			p.addf("names[%d]: %v", i, err)
+		}
 		switch {
-		case !strings.ContainsFunc(text, letterOrDigit):
-			p.addf("names[%d]: nothing to look for", i)
 		case strings.TrimSpace(text) != text:
 			p.addf("names[%d]: space around the text", i)
 		case strings.ContainsFunc(text, unicode.IsControl):
