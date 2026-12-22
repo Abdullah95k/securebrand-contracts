@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/analysis/v1/analysis.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// KeywordActionOutcome: what sb-analysis did with one
+// portal.keyword_actions.v1 action (topic
+// analysis.keyword_action_outcomes.v1, compacted, key: action_id). Since
+// v1.17.0. The portal reads the topic itself; the writer skips it.
+//
+// One outcome per action, as with FaceActionOutcome: an action_id seen again
+// gets its first outcome again, unchanged.
+message KeywordActionOutcome {
+  string event_id = 1;
+  // The action's UUID, as sent on portal.keyword_actions.v1.
+  string action_id = 2;
+  KeywordActionResult result = 3;
+  // Set only when result is REFUSED.
+  KeywordActionRefusal reason = 4;
+  // The term acted on, contracts.KeywordID(group, language, spelling): it
+  // holds the folded spelling, so it is not logged. Empty when there is no
+  // single term, such as a block over every group.
+  string keyword_id = 5;
+  // When sb-analysis first applied or refused the action.
+  google.protobuf.Timestamp decided_at = 6;
+  Provenance provenance = 7;
+}
+
+enum KeywordActionResult {
+  KEYWORD_ACTION_RESULT_UNSPECIFIED = 0;
+  KEYWORD_ACTION_RESULT_APPLIED = 1;
+  // The term already stood as the action asks: nothing changed.
+  KEYWORD_ACTION_RESULT_UNCHANGED = 2;
+  KEYWORD_ACTION_RESULT_REFUSED = 3;
+}
+
+// Why an action was refused. A fixed list; new classes need a new minor
+// version.
+enum KeywordActionRefusal {
+  KEYWORD_ACTION_REFUSAL_UNSPECIFIED = 0;
+  // The actor may not take this action.
+  KEYWORD_ACTION_REFUSAL_NOT_ALLOWED = 1;
+  // The term is one of the owner's own keywords (KEYWORD_LIST).
+  KEYWORD_ACTION_REFUSAL_LISTED = 2;
+  // No such term.
+  KEYWORD_ACTION_REFUSAL_NOT_FOUND = 3;
+  // The term is blocked: the block must be lifted first.
+  KEYWORD_ACTION_REFUSAL_BLOCKED = 4;
+  KEYWORD_ACTION_REFUSAL_UNKNOWN_GROUP = 5;
+  // The action is malformed.
+  KEYWORD_ACTION_REFUSAL_INVALID = 6;
+  // A later action on the same term was applied before this one.
+  KEYWORD_ACTION_REFUSAL_SUPERSEDED = 7;
+}

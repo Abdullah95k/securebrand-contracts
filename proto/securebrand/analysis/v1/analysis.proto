@@ -57,12 +57,14 @@ message EntityMention {
   string entity_id = 1;
   // The registry's name, or the words used when unlinked.
   string name = 2;
-  // brand, product, organization, person_public, place, event,
-  // media_outlet or other.
+  // brand, product, organization, person_public, position (an office,
+  // whoever holds it), place, event, media_outlet or other.
   string type = 3;
   // Sentiment toward this entity (aspect-based).
   Sentiment sentiment = 4;
-  // What the sentiment is about: price, network, customer_service...
+  // What the sentiment is about, one per entity: price, quality, network,
+  // internet, customer_service, delivery, billing, app, staff, availability,
+  // offers, reliability, safety, management, general or other.
   string aspect = 5;
   // text, image or video.
   string origin = 6;
@@ -139,10 +141,17 @@ message ItemAnalysis {
   int32 private_person_mentions = 26;
   // True when every provider refused to analyse the item.
   bool refused = 27;
-  // Advertising: affiliate, own, paid, hidden or sale; empty when the item
-  // is not an ad.
+  // Advertising: affiliate, own (a business promoting its own offers), paid
+  // (disclosed), hidden (looks paid, not disclosed) or sale (a private person
+  // selling or buying); empty when the item is not an ad. Judged from the
+  // item's text alone; its pictures have their own on analysis.media.v1.
   string ad_type = 28;
-  // Possible legal or platform-policy breaches, for human review.
+  // Possible legal or platform-policy breaches, for human review:
+  // hate_speech, threat, incitement, terrorism, child_safety,
+  // sexual_content, graphic_violence, self_harm, drugs, weapons, gambling,
+  // regulated_goods, fraud_scam, unlicensed_finance, counterfeit, privacy,
+  // defamation, misinformation, extortion, religious_offense or
+  // other_illegal.
   repeated string legal = 29;
   // The author's bot level when the item was analysed: empty, suspected,
   // likely or confirmed. Later changes arrive on analysis.author.v1.
@@ -163,10 +172,13 @@ message ItemAnalysis {
   // The topics above with their score and how each was found. Since v1.4.0.
   repeated TopicMatch topic_matches = 38;
   // Why the item was read (owner D-093): "post" (every post is read),
-  // "brand" (a comment that names a tracked entity, by alias or keyword),
+  // "brand" (a comment that names a tracked entity, by alias or keyword, or
+  // a name of portal.tracked_names.v1; it can then have no linked entity),
   // "top" (a comment among its post's most reacted), "sample" (the
   // deterministic 1-in-N share of the rest) or "hot" (a comment on a hot-tier
-  // account's post). Empty for items read before v1.6.0. Since v1.6.0.
+  // account's post). The reason when it was read: a comment that climbs into
+  // the top later keeps "sample". Empty for items read before v1.6.0. Since
+  // v1.6.0.
   string read_reason = 39;
 }
 
