@@ -147,7 +147,8 @@ type TrackedBrandEntity struct {
 
 	EventId  string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	BrandRef string `protobuf:"bytes,2,opt,name=brand_ref,json=brandRef,proto3" json:"brand_ref,omitempty"`
-	// The event_id of the TrackedBrand record this answers.
+	// The event_id of the TrackedBrand record this answers, so the portal sees
+	// whether its newest spellings were looked at.
 	BrandEventId string            `protobuf:"bytes,3,opt,name=brand_event_id,json=brandEventId,proto3" json:"brand_event_id,omitempty"`
 	State        TrackedBrandState `protobuf:"varint,4,opt,name=state,proto3,enum=securebrand.analysis.v1.TrackedBrandState" json:"state,omitempty"`
 	// The registry's ID. Set exactly when state is LINKED.
@@ -162,8 +163,9 @@ type TrackedBrandEntity struct {
 	// A spelling added later is linked only from then on.
 	KnownSince *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=known_since,json=knownSince,proto3" json:"known_since,omitempty"`
 	Provenance *Provenance            `protobuf:"bytes,9,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// IDs the entity had before a merge: older readings still carry them, so
-	// the portal reads those as this brand too. Only when state is LINKED.
+	// Every ID the entity had before a merge: older readings still carry them,
+	// so the portal reads those as this brand too. entity_id is the current
+	// one and not among them. Only when state is LINKED.
 	FormerEntityIds []string `protobuf:"bytes,10,rep,name=former_entity_ids,json=formerEntityIds,proto3" json:"former_entity_ids,omitempty"`
 }
 

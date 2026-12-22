@@ -17,7 +17,8 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 message TrackedBrandEntity {
   string event_id = 1;
   string brand_ref = 2;
-  // The event_id of the TrackedBrand record this answers.
+  // The event_id of the TrackedBrand record this answers, so the portal sees
+  // whether its newest spellings were looked at.
   string brand_event_id = 3;
   TrackedBrandState state = 4;
   // The registry's ID. Set exactly when state is LINKED.
@@ -32,8 +33,9 @@ message TrackedBrandEntity {
   // A spelling added later is linked only from then on.
   google.protobuf.Timestamp known_since = 8;
   Provenance provenance = 9;
-  // IDs the entity had before a merge: older readings still carry them, so
-  // the portal reads those as this brand too. Only when state is LINKED.
+  // Every ID the entity had before a merge: older readings still carry them,
+  // so the portal reads those as this brand too. entity_id is the current
+  // one and not among them. Only when state is LINKED.
   repeated string former_entity_ids = 10;
 }
 

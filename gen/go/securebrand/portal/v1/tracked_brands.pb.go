@@ -37,9 +37,10 @@ const (
 //   - A tombstone says that nobody follows the brand any more. sb-analysis
 //     forgets brand_ref and the spellings it has only from here. An entity
 //     that readings already name stays, as a public brand like any other.
-//   - It never says who follows a brand: no organisation, role, platform or
-//     number of followers. All brands together still show who the clients are,
-//     so only sb-analysis reads the topic, the writer skips it, and the list
+//   - It never says who follows a brand: no organisation, role or platform. A
+//     brand that two organisations follow can come twice, under two refs; that
+//     shows how many follow it, not who. All brands together still show who
+//     the clients are, so only sb-analysis reads the topic, the writer skips it, and the list
 //     itself is written to no log line, metric label or ClickHouse and copied
 //     to no archive. A brand's name reaches a prompt or ClickHouse only as an
 //     entity in a reading, as every registry entity's does.
@@ -55,8 +56,9 @@ type TrackedBrand struct {
 	unknownFields protoimpl.UnknownFields
 
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	// The portal's own ID for the brand: a random lower-case UUID that says
-	// nothing about who follows it. Two refs can get the same entity.
+	// A random lower-case UUID made for this record's key alone, never an ID
+	// the portal uses elsewhere: it says nothing about who follows the brand.
+	// Two refs can get the same entity.
 	BrandRef string `protobuf:"bytes,2,opt,name=brand_ref,json=brandRef,proto3" json:"brand_ref,omitempty"`
 	// When the portal built this record.
 	SentAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
