@@ -32,7 +32,10 @@ type Audio struct {
 	Envelope *Envelope `protobuf:"bytes,1,opt,name=envelope,proto3" json:"envelope,omitempty"`
 	Title    string    `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Artist   string    `protobuf:"bytes,3,opt,name=artist,proto3" json:"artist,omitempty"`
-	// The account that made an original sound.
+	// The account that made an original sound. Collectors fill its ID whenever
+	// the platform says it: artist and title then name a person, and the cover
+	// is often their profile picture, which an erasure (D-098) finds only by
+	// this ID.
 	Author *AccountRef `protobuf:"bytes,4,opt,name=author,proto3" json:"author,omitempty"`
 	// An original sound, not a licensed track.
 	Original    *bool     `protobuf:"varint,5,opt,name=original,proto3,oneof" json:"original,omitempty"`

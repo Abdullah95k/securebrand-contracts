@@ -30,6 +30,9 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 //     later is stored under replacement_id too.
 message Erasure {
   string event_id = 1;
+  // The request's own reference. One record, one subject, one request_id:
+  // services tell records apart by it, so a person with several accounts
+  // needs a request for each.
   string request_id = 2;
   // The subject's platform code; empty for a person (SUBJECT_TYPE_PERSON).
   string platform = 3;

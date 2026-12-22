@@ -1,0 +1,9 @@
+{
+  "event_id": "er-2026-0001:tks:1",
+  "request_id": "er-2026-0001",
+  "service": "tks",
+  "platform": "tt",
+  "subject_type": "SUBJECT_TYPE_ACCOUNT",
+  "result": "ERASURE_RESULT_DONE",
+  "finished_at": "2026-12-20T15:12:00Z"
+}

@@ -2,6 +2,15 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.15.0, 22 December 2026
+
+Additive. Each service's answer to an erasure, and who made a sound (owner D-098; both found by the client session, 22 Dec).
+
+- New compacted topic `lifecycle.erasure_outcomes.v1`, keyed `<request_id>:<service>`, with `ErasureOutcome` in `proto/securebrand/lifecycle/v1/erasure_outcome.proto`: done, nothing held, or refused with a class from a fixed list, and when. Sent only once the record was applied, so no answer always means "not yet". For an account its platform's collector, sb-analysis and the platform's writer answer; for a person known by their face, sb-analysis and the writer. It never names the subject or the replacement.
+- `Erasure.request_id`'s comment says what services already rely on: one record, one subject, one request ID. No change of data.
+- `AudioRef` takes `author_id` (5): the account that made an original sound. `Audio.author`'s comment asks collectors to fill its ID. Without it an erasure can't find the maker's name, the title made from it, or the cover, which is often their profile picture.
+- Conformance: a known service, a collector for its own platform only, no collector for a person, a reason exactly when refused, a time, no subject in the request ID; a sound's maker is an account, on an original sound only. With a sample and tests.
+
 ## v1.14.0, 22 December 2026
 
 Additive. Three analyses of images (owner D-109, 22 Dec), designed by the analysis session.

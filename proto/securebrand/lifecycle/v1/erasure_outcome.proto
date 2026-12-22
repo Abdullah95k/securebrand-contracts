@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package securebrand.lifecycle.v1;
+
+import "google/protobuf/timestamp.proto";
+import "securebrand/lifecycle/v1/erasure.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/lifecycle/v1;lifecyclev1";
+
+// ErasureOutcome: one service's answer to one lifecycle.erasure.v1 record
+// (topic lifecycle.erasure_outcomes.v1, compacted, key:
+// "<request_id>:<service>"). Since v1.15.0. The portal reads it, so that our
+// staff can tell a person that their data is gone.
+//
+// Who answers: for an account, its platform's collector, sb-analysis and the
+// platform's writer; for a person known only by their face, sb-analysis and
+// the writer. The person is done when all of them have answered DONE or
+// NOTHING_HELD and the portal's own part is done.
+//
+// A service answers only once it has applied the record, never while it only
+// records requests. So no answer always means: not yet. A later pass, a
+// replay or a re-read after a restore sends the answer again with its new
+// time; the first answer already counts.
+//
+// The erasure topic keeps one record for each subject: a second request for
+// the same one replaces the first, and a service may then answer only the
+// later one. That answer holds for both.
+//
+// It never names the subject or the replacement.
+message ErasureOutcome {
+  string event_id = 1;
+  // Erasure.request_id.
+  string request_id = 2;
+  // Who answers: "fbs", "igs", "tks", "yts", "analysis" or "writer".
+  string service = 3;
+  // As in the record: the platform's code; empty for a person.
+  string platform = 4;
+  SubjectType subject_type = 5;
+  ErasureResult result = 6;
+  // Set only when result is REFUSED.
+  ErasureRefusal reason = 7;
+  // When the service finished, or refused.
+  google.protobuf.Timestamp finished_at = 8;
+}
+
+enum ErasureResult {
+  ERASURE_RESULT_UNSPECIFIED = 0;
+  // Everything the service held about the subject is deleted or stands under
+  // the replacement: database, stored files and kept raw answers, and what it
+  // publishes again has been sent. Backups run out by their own time.
+  ERASURE_RESULT_DONE = 1;
+  // The service looked and held nothing about the subject. It knows them now
+  // all the same: later content goes under the replacement.
+  ERASURE_RESULT_NOTHING_HELD = 2;
+  // The service can't apply the record and won't try again. Somebody has to
+  // look, and the record has to be sent again.
+  ERASURE_RESULT_REFUSED = 3;
+}
+
+// Why a record was refused. A fixed list; new classes need a new minor
+// version.
+enum ErasureRefusal {
+  ERASURE_REFUSAL_UNSPECIFIED = 0;
+  // The record fails the contract's checks or the service's own check of the
+  // subject's ID.
+  ERASURE_REFUSAL_INVALID = 1;
+  // The replacement ID already stands for another subject.
+  ERASURE_REFUSAL_REPLACEMENT_TAKEN = 2;
+}
