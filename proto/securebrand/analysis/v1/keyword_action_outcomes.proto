@@ -44,7 +44,8 @@ enum KeywordActionRefusal {
   KEYWORD_ACTION_REFUSAL_UNSPECIFIED = 0;
   // The actor may not take this action.
   KEYWORD_ACTION_REFUSAL_NOT_ALLOWED = 1;
-  // The term is one of the owner's own keywords (KEYWORD_LIST).
+  // The term is one of the owner's own keywords (KEYWORD_LIST), or a current
+  // variant of one.
   KEYWORD_ACTION_REFUSAL_LISTED = 2;
   // No such term.
   KEYWORD_ACTION_REFUSAL_NOT_FOUND = 3;

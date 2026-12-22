@@ -655,6 +655,10 @@ func TestRulesCatchMistakes(t *testing.T) {
 			e := m.(*analysisv1.TrackedBrandEntity)
 			e.KnownSince = timestamppb.New(e.DecidedAt.AsTime().Add(time.Minute))
 		}},
+		{"a brand's own ID among its former ones", "tracked_brand_entity.json", "former_entity_ids[1]: each once", func(m proto.Message) {
+			e := m.(*analysisv1.TrackedBrandEntity)
+			e.FormerEntityIds = append(e.FormerEntityIds, e.EntityId)
+		}},
 		{"a brand answer with an unknown state", "tracked_brand_entity.json", "not in TrackedBrandState", func(m proto.Message) {
 			m.(*analysisv1.TrackedBrandEntity).State = 9
 		}},

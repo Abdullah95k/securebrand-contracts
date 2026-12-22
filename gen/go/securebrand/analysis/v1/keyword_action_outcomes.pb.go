@@ -82,7 +82,8 @@ const (
 	KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_UNSPECIFIED KeywordActionRefusal = 0
 	// The actor may not take this action.
 	KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_NOT_ALLOWED KeywordActionRefusal = 1
-	// The term is one of the owner's own keywords (KEYWORD_LIST).
+	// The term is one of the owner's own keywords (KEYWORD_LIST), or a current
+	// variant of one.
 	KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_LISTED KeywordActionRefusal = 2
 	// No such term.
 	KeywordActionRefusal_KEYWORD_ACTION_REFUSAL_NOT_FOUND KeywordActionRefusal = 3

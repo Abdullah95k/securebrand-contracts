@@ -7,7 +7,7 @@ All notable changes to the contract. Fields are only ever added; a breaking chan
 Additive. How the portal learns a brand's entity ID, and what became of a keyword action (both asked for by the client session, designed with the analysis session, 22 Dec).
 
 - New compacted topic `portal.tracked_brands.v1`, keyed by the portal's own `brand_ref`, with `TrackedBrand`: a brand's type, name and spellings, never who follows it. It decides nothing about which comments are read: that stays with `TrackedNames` and its limits.
-- New compacted topic `analysis.tracked_brand_entities.v1`, same key, with `TrackedBrandEntity`: linked with its `entity_id` and since when readings can name it, under review by our team, or refused with a class from a fixed list. The latest value holds, because two entities can turn out to be one.
+- New compacted topic `analysis.tracked_brand_entities.v1`, same key, with `TrackedBrandEntity`: linked with its `entity_id` and since when readings can name it, under review by our team, or refused with a class from a fixed list. The latest value holds, because two entities can turn out to be one; it also lists the IDs the entity had before, which older readings carry.
 - New compacted topic `analysis.keyword_action_outcomes.v1`, keyed by the action ID, with `KeywordActionOutcome`: applied, unchanged or refused with a class from a fixed list. One outcome per action, repeated unchanged.
 - Comments only, no change of data: the values of `EntityMention.type` (with `position`) and `aspect`, `ItemAnalysis.ad_type` and `legal`, and when `read_reason` is `brand` and that it doesn't change later.
 - Conformance, samples and tests for the three messages.

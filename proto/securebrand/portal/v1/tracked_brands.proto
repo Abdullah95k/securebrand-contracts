@@ -24,13 +24,15 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 //   that readings already name stays, as a public brand like any other.
 // - It never says who follows a brand: no organisation, role, platform or
 //   number of followers. All brands together still show who the clients are,
-//   so only sb-analysis reads the topic, the writer skips it, and no name is
-//   written to a log line, a metric label or ClickHouse, and none is copied
-//   to an archive. A brand's name may stand in a prompt, as every name in
-//   the registry does.
+//   so only sb-analysis reads the topic, the writer skips it, and the list
+//   itself is written to no log line, metric label or ClickHouse and copied
+//   to no archive. A brand's name reaches a prompt or ClickHouse only as an
+//   entity in a reading, as every registry entity's does.
 // - It decides nothing about which comments are read. That stays with
 //   TrackedNames and its limits: a spelling known only from here makes no
 //   comment be read as naming a tracked entity.
+// - A shop can carry a person's name. An erasure doesn't reach this topic by
+//   itself: the portal takes the brand off its list and sends the tombstone.
 // - It is no request to collect and no search keyword.
 message TrackedBrand {
   string event_id = 1;

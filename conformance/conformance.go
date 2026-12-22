@@ -1942,6 +1942,13 @@ func TrackedBrandEntity(m *analysisv1.TrackedBrandEntity, _ Options) error {
 	if linked != (m.GetKnownSince() != nil) {
 		p.addf("known_since is set exactly when the brand is linked")
 	}
+	former := map[string]bool{"": true, m.GetEntityId(): true}
+	for i, id := range m.GetFormerEntityIds() {
+		if !linked || former[id] {
+			p.addf("former_entity_ids[%d]: each once, not empty, not entity_id, and only when linked", i)
+		}
+		former[id] = true
+	}
 	if m.GetDecidedAt() == nil {
 		p.addf("decided_at missing")
 	} else if m.GetKnownSince().AsTime().After(m.GetDecidedAt().AsTime()) {
