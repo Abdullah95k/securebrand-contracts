@@ -1241,6 +1241,9 @@ func MediaFaces(m *analysisv1.MediaFaces, opt Options) error {
 		if !in01(f.GetDetectionScore()) || !in01(f.GetQuality()) {
 			p.addf("%s: detection_score and quality are 0 to 1", field)
 		}
+		if !in01(f.GetGroupScore()) {
+			p.addf("%s: group_score is 0 to 1", field)
+		}
 		if !groupRE.MatchString(f.GetGroupId()) {
 			p.addf("%s group_id %q: want fg:<N>", field, f.GetGroupId())
 		}
@@ -1413,6 +1416,9 @@ var uuidRE = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4
 // StaffEntity is FaceAction.actor_entity_id for our admin and team.
 const StaffEntity = "securebrand"
 
+// MaxMoveFaces is how many faces one MOVE takes (since v1.19.0; one before).
+const MaxMoveFaces = 200
+
 // FaceAction checks a portal.face_actions.v1 record. Since v1.9.0.
 func FaceAction(m *portalv1.FaceAction, opt Options) error {
 	var p Problems
@@ -1491,8 +1497,18 @@ func FaceAction(m *portalv1.FaceAction, opt Options) error {
 			p.addf("MERGE_PERSONS needs person_id and a different target_person_id")
 		}
 	case portalv1.FaceActionType_FACE_ACTION_TYPE_MOVE:
-		if faces != 1 || (m.GetFromGroupId() == "") == (m.GetFromPersonId() == "") {
-			p.addf("MOVE needs one face and one of from_group_id or from_person_id")
+		if faces == 0 || (m.GetFromGroupId() == "") == (m.GetFromPersonId() == "") {
+			p.addf("MOVE needs face_ids and one of from_group_id or from_person_id")
+		}
+		if faces > MaxMoveFaces {
+			p.addf("MOVE takes %d faces at most, not %d", MaxMoveFaces, faces)
+		}
+		seen := make(map[string]bool, faces)
+		for _, f := range m.GetFaceIds() {
+			if seen[f] {
+				p.addf("MOVE names %s twice", f)
+			}
+			seen[f] = true
 		}
 		if m.GetTargetGroupId() != "" && m.GetTargetPersonId() != "" {
 			p.addf("MOVE takes one target at most")
@@ -2081,6 +2097,14 @@ func FaceActionOutcome(m *analysisv1.FaceActionOutcome, opt Options) error {
 		p.addf("a refusal needs a reason")
 	case !refused && m.GetReason() != analysisv1.FaceActionRefusal_FACE_ACTION_REFUSAL_UNSPECIFIED:
 		p.addf("reason is for a refusal only")
+	}
+	if g := m.GetGroupId(); g != "" {
+		if !groupRE.MatchString(g) {
+			p.addf("group_id %q is not fg:<N>", g)
+		}
+		if refused {
+			p.addf("group_id is for an applied action only")
+		}
 	}
 	if m.GetDecidedAt() == nil {
 		p.addf("decided_at missing")

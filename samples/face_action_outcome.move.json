@@ -1,0 +1,9 @@
+{
+  "event_id": "5d2f7b8c-1a3e-4c6d-8b9f-0e1a2b3c4d5e:1",
+  "action_id": "5d2f7b8c-1a3e-4c6d-8b9f-0e1a2b3c4d5e",
+  "result": "FACE_ACTION_RESULT_APPLIED",
+  "decided_at": "2026-12-26T09:30:02Z",
+  "provenance": {"producer": "sb-analysis", "producer_version": "0.9.0",
+    "analyzed_at": "2026-12-26T09:30:02Z", "analysis_version": 1, "purpose": "current"},
+  "group_id": "fg:391"
+}

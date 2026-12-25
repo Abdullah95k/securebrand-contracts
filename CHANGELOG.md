@@ -2,6 +2,15 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.19.0, 26 December 2026
+
+Additive. Wrong faces in a number are found and moved together (asked for by the owner, designed with the client and analysis sessions, 26 Dec).
+
+- `FaceAction` MOVE takes up to 200 `face_ids` of one group or person, all or none, and one UNDO takes them back. Without a target they go into one new group together. The portal sends more than one face only once sb-analysis reads v1.19.0. `MaxMoveFaces` in the conformance package.
+- `Face.group_score`: how alike a face is to the other faces of its group, so that the least alike can be shown first.
+- `FaceActionOutcome.group_id`: the group the action made.
+- Conformance, samples and tests.
+
 ## v1.18.0, 25 December 2026
 
 Additive. A deletion request finds a Facebook commenter under all their IDs. Facebook gives most commenters a new code ("pfbid...") almost every day, so one ID finds only a day of their comments (designed with the client session, 25 Dec; no request was sent before).

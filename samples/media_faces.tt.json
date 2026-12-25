@@ -14,7 +14,7 @@
      "crop_key": "faces/tt/00/face-101.webp", "link_review": "LINK_REVIEW_CONFIRMED"},
     {"face_id": "face:102", "frame": 8, "frame_ms": 12000,
      "left": 0.62, "top": 0.2, "width": 0.12, "height": 0.19,
-     "detection_score": 0.91, "quality": 0.64, "group_id": "fg:15",
+     "detection_score": 0.91, "quality": 0.64, "group_id": "fg:15", "group_score": 0.58,
      "match": "FACE_MATCH_UNKNOWN", "match_score": 0.22,
      "crop_key": "faces/tt/00/face-102.webp"}
   ],

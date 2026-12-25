@@ -775,6 +775,27 @@ func TestRulesCatchMistakes(t *testing.T) {
 			a := m.(*portalv1.FaceAction)
 			a.Action, a.FaceIds, a.TargetPersonId = portalv1.FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS, nil, "person:9"
 		}},
+		{"move of no face", "face_action.move.json", "MOVE needs face_ids", func(m proto.Message) {
+			m.(*portalv1.FaceAction).FaceIds = nil
+		}},
+		{"move from a group and a person", "face_action.move.json", "one of from_group_id or from_person_id", func(m proto.Message) {
+			m.(*portalv1.FaceAction).FromPersonId = "person:4"
+		}},
+		{"move of one face twice", "face_action.move.json", "names face:102 twice", func(m proto.Message) {
+			m.(*portalv1.FaceAction).FaceIds = []string{"face:102", "face:103", "face:102"}
+		}},
+		{"move of more than 200 faces", "face_action.move.json", "200 faces at most, not 201", func(m proto.Message) {
+			m.(*portalv1.FaceAction).FaceIds = faceIDs(MaxMoveFaces + 1)
+		}},
+		{"group score above 1", "media_faces.tt.json", "group_score is 0 to 1", func(m proto.Message) {
+			m.(*analysisv1.MediaFaces).Faces[1].GroupScore = 1.2
+		}},
+		{"outcome with a malformed group", "face_action_outcome.move.json", "is not fg:<N>", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).GroupId = "391"
+		}},
+		{"refusal with a group", "face_action_outcome.json", "group_id is for an applied action only", func(m proto.Message) {
+			m.(*analysisv1.FaceActionOutcome).GroupId = "fg:391"
+		}},
 		{"undo of itself", "face_action.link.json", "another action's UUID", func(m proto.Message) {
 			a := m.(*portalv1.FaceAction)
 			a.Action, a.UndoneActionId = portalv1.FaceActionType_FACE_ACTION_TYPE_UNDO, a.ActionId
@@ -867,4 +888,23 @@ func TestTrackedNamesLimits(t *testing.T) {
 	if err := TrackedNames(bad, Options{}); err == nil || strings.Contains(err.Error(), "secret") {
 		t.Errorf("a problem must not repeat a name: %v", err)
 	}
+}
+
+// A MOVE of one face, and of exactly MaxMoveFaces, passes (v1.19.0).
+func TestMoveFaces(t *testing.T) {
+	for _, n := range []int{1, MaxMoveFaces} {
+		m, fn := load(t, "../samples/face_action.move.json")
+		m.(*portalv1.FaceAction).FaceIds = faceIDs(n)
+		if err := fn(m, Options{Production: true}); err != nil {
+			t.Fatalf("%d faces: %v", n, err)
+		}
+	}
+}
+
+func faceIDs(n int) []string {
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("face:%d", i+100)
+	}
+	return ids
 }
