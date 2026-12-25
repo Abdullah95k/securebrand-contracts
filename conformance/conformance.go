@@ -991,6 +991,10 @@ var (
 	sha256RE = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
+// noHandleSHA256 is the SHA-256 of "fb|handle|" alone. A record with it would
+// take the author from every comment whose author has no address name.
+const noHandleSHA256 = "524c81e76b873b24c7c253e55cd2e6316c7f54660bb5f15389c763b884888180"
+
 // maxSubjectAliases is the most further IDs one erasure record or answer
 // carries: under half of what Kafka takes in one message.
 const maxSubjectAliases = 5000
@@ -1064,6 +1068,8 @@ func Erasure(m *lifecyclev1.Erasure, opt Options) error {
 		checkAliases(&p, r, m.GetSubjectAliases(), m.GetPlatform(), m.GetSubjectId(), opt)
 		if h := m.GetSubjectHandleSha256(); h != "" && (m.GetPlatform() != "fb" || !sha256RE.MatchString(h)) {
 			p.addf("subject_handle_sha256: want 64 lower-case hex digits, for an account on fb only")
+		} else if h == noHandleSHA256 {
+			p.addf("subject_handle_sha256 is the hash of no name: every author without one has it")
 		}
 	case lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON:
 		if !personRE.MatchString(m.GetSubjectId()) {

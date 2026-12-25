@@ -1,6 +1,8 @@
 package conformance
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"math"
 	"os"
@@ -447,6 +449,10 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"erasure with the handle itself", "erasure.fb.json", "64 lower-case hex digits", func(m proto.Message) {
 			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = "ahmaddemo7"
+		}},
+		{"erasure with the hash of no name", "erasure.fb.json", "the hash of no name", func(m proto.Message) {
+			sum := sha256.Sum256([]byte("fb|handle|"))
+			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = hex.EncodeToString(sum[:])
 		}},
 		{"erasure with a handle's hash on another platform", "erasure.tt.json", "for an account on fb only", func(m proto.Message) {
 			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = strings.Repeat("0a", 32)

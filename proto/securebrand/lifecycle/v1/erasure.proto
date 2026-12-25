@@ -72,6 +72,8 @@ message Erasure {
   // because Facebook takes Ahmad.Demo.7 and ahmaddemo7 for one name
   // (FacebookHandleSHA256 in handle.go). For that name:
   // 0f9c9719c50756bd1a2f5ef50c6e20f8d56050a1e22a3746684448a6e5ccf8dd.
+  // Never the hash of an empty name: an author without one is skipped before
+  // hashing.
   // Compared with the authors of comments and of posts, never with an
   // account that is collected as a page. Later content of that name goes
   // under replacement_id too.
