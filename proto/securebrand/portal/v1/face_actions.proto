@@ -20,12 +20,24 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // confirm; only our admin and team (actor_entity_id "securebrand") confirm,
 // reject, seed or act on every entity's media. A display_name names a person
 // and is personal data: erasure of person:<n> (D-098) removes it.
+//
+// How it leaves Kafka (since v1.17.1): the topic is compacted, and the
+// client, its only writer, sends a record without a value for the action_id
+// of every DEFINE of the erased person and of everyone merged into them, and
+// of every DEFINE that was refused. It sends each twice, the second more than
+// an hour after the first: Kafka never cleans a partition's newest file, and
+// only a further record starts a new one. The erasure names the person still
+// in use, and is sent only once merged_into of a merge just made was seen on
+// analysis.persons.v1. sb-analysis skips a record without a value.
 message FaceAction {
   string event_id = 1;
   // A UUID made by the client: the idempotency key (a replay changes
   // nothing).
   string action_id = 2;
   FaceActionType action = 3;
+  // The portal server's time, not the browser's: sb-analysis refuses, as not
+  // found, an action on a face, group or suggestion made more than five
+  // minutes after it (since v1.17.1; after a restore, numbers given again).
   google.protobuf.Timestamp occurred_at = 4;
   // The client's opaque user ID; never a name or an e-mail address.
   string actor_user_id = 5;
@@ -47,8 +59,13 @@ message FaceAction {
   // Where a moved face comes from.
   string from_group_id = 15;
   string from_person_id = 16;
-  // DEFINE: a UUID made by the client, which sb-analysis maps to the new
-  // person:<n>, and the person's name.
+  // DEFINE: a UUID made by the client, and the person's name. person:<n> is
+  // worked out from person_ref (since v1.17.1): n is the first 53 bits of the
+  // SHA-256 of person_ref, written as a lower-case UUID with hyphens, read as
+  // a whole number (0 counts as 1), so the same person_ref always gives the
+  // same person:<n>. 0d3c7a52-6f0e-4c1b-9a77-2f1f4be0c9d1 gives
+  // person:5734437062649366. A DEFINE whose number already belongs to another
+  // person_ref, or to a person who was erased, is refused as a conflict.
   string person_ref = 17;
   string display_name = 18;
   // DEFINE by our team only: the public figure's own account, to seed from

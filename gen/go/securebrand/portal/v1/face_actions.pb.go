@@ -172,6 +172,15 @@ func (ActorRole) EnumDescriptor() ([]byte, []int) {
 // confirm; only our admin and team (actor_entity_id "securebrand") confirm,
 // reject, seed or act on every entity's media. A display_name names a person
 // and is personal data: erasure of person:<n> (D-098) removes it.
+//
+// How it leaves Kafka (since v1.17.1): the topic is compacted, and the
+// client, its only writer, sends a record without a value for the action_id
+// of every DEFINE of the erased person and of everyone merged into them, and
+// of every DEFINE that was refused. It sends each twice, the second more than
+// an hour after the first: Kafka never cleans a partition's newest file, and
+// only a further record starts a new one. The erasure names the person still
+// in use, and is sent only once merged_into of a merge just made was seen on
+// analysis.persons.v1. sb-analysis skips a record without a value.
 type FaceAction struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -180,8 +189,11 @@ type FaceAction struct {
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// A UUID made by the client: the idempotency key (a replay changes
 	// nothing).
-	ActionId   string                 `protobuf:"bytes,2,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	Action     FaceActionType         `protobuf:"varint,3,opt,name=action,proto3,enum=securebrand.portal.v1.FaceActionType" json:"action,omitempty"`
+	ActionId string         `protobuf:"bytes,2,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Action   FaceActionType `protobuf:"varint,3,opt,name=action,proto3,enum=securebrand.portal.v1.FaceActionType" json:"action,omitempty"`
+	// The portal server's time, not the browser's: sb-analysis refuses, as not
+	// found, an action on a face, group or suggestion made more than five
+	// minutes after it (since v1.17.1; after a restore, numbers given again).
 	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
 	// The client's opaque user ID; never a name or an e-mail address.
 	ActorUserId string    `protobuf:"bytes,5,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
@@ -202,8 +214,13 @@ type FaceAction struct {
 	// Where a moved face comes from.
 	FromGroupId  string `protobuf:"bytes,15,opt,name=from_group_id,json=fromGroupId,proto3" json:"from_group_id,omitempty"`
 	FromPersonId string `protobuf:"bytes,16,opt,name=from_person_id,json=fromPersonId,proto3" json:"from_person_id,omitempty"`
-	// DEFINE: a UUID made by the client, which sb-analysis maps to the new
-	// person:<n>, and the person's name.
+	// DEFINE: a UUID made by the client, and the person's name. person:<n> is
+	// worked out from person_ref (since v1.17.1): n is the first 53 bits of the
+	// SHA-256 of person_ref, written as a lower-case UUID with hyphens, read as
+	// a whole number (0 counts as 1), so the same person_ref always gives the
+	// same person:<n>. 0d3c7a52-6f0e-4c1b-9a77-2f1f4be0c9d1 gives
+	// person:5734437062649366. A DEFINE whose number already belongs to another
+	// person_ref, or to a person who was erased, is refused as a conflict.
 	PersonRef   string `protobuf:"bytes,17,opt,name=person_ref,json=personRef,proto3" json:"person_ref,omitempty"`
 	DisplayName string `protobuf:"bytes,18,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// DEFINE by our team only: the public figure's own account, to seed from

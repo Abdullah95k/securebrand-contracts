@@ -384,8 +384,8 @@ message KeywordVariants {
   // new run.
   string input_hash = 7;
   Provenance provenance = 8;
-  // Grows by one each time this keyword's variants are made again; keep the
-  // highest. Since v1.4.0.
+  // Grows each time this keyword's variants are made again, not always by one;
+  // keep the highest. Since v1.4.0.
   uint32 version = 9;
   google.protobuf.Timestamp generated_at = 10;
 }
@@ -496,7 +496,7 @@ message DiscoveredKeyword {
   google.protobuf.Timestamp expires_at = 14;
   DiscoveryEvidence evidence = 15;
   Provenance provenance = 16;
-  // Grows by one each time the record changes; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 17;
   google.protobuf.Timestamp decided_at = 18;
 }
@@ -551,7 +551,7 @@ message KeywordOverride {
   google.protobuf.Timestamp lifted_at = 11;
   string lifted_by_action_id = 12;
   Provenance provenance = 13;
-  // Grows by one with each change; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 14;
 }
 
