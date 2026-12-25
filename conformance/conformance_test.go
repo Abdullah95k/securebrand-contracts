@@ -1,6 +1,8 @@
 package conformance
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"math"
 	"os"
@@ -416,6 +418,59 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"erasure outcome without its time", "erasure_outcome.json", "finished_at missing", func(m proto.Message) {
 			m.(*lifecyclev1.ErasureOutcome).FinishedAt = nil
+		}},
+		{"erasure aliases on another platform", "erasure.tt.json", "for an account on fb only", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).SubjectAliases = []string{"tt:account:6900000000000000002"}
+		}},
+		{"erasure alias from another platform", "erasure.fb.json", "subject_aliases[0]", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).SubjectAliases[0] = "ig:account:7"
+		}},
+		{"erasure alias that is a post", "erasure.fb.json", "subject_aliases[1] is not an account", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).SubjectAliases[1] = "fb:post:1_2"
+		}},
+		{"erasure alias that is the subject", "erasure.fb.json", "is subject_id itself", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectAliases[0] = e.SubjectId
+		}},
+		{"erasure alias that is the replacement", "erasure.fb.json", "is a replacement", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectAliases[1] = e.ReplacementId
+		}},
+		{"erasure alias twice", "erasure.fb.json", "is there twice", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectAliases[1] = e.SubjectAliases[0]
+		}},
+		{"erasure with too many aliases", "erasure.fb.json", "at most 5000", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectAliases = nil
+			for i := range 5001 {
+				e.SubjectAliases = append(e.SubjectAliases, fmt.Sprintf("fb:account:%d", 1000+i))
+			}
+		}},
+		{"erasure with the handle itself", "erasure.fb.json", "64 lower-case hex digits", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = "ahmaddemo7"
+		}},
+		{"erasure with the hash of no name", "erasure.fb.json", "the hash of no name", func(m proto.Message) {
+			sum := sha256.Sum256([]byte("fb|handle|"))
+			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = hex.EncodeToString(sum[:])
+		}},
+		{"erasure with a handle's hash on another platform", "erasure.tt.json", "for an account on fb only", func(m proto.Message) {
+			m.(*lifecyclev1.Erasure).SubjectHandleSha256 = strings.Repeat("0a", 32)
+		}},
+		{"erasure of a person with aliases", "erasure.fb.json", "a person has no subject_aliases", func(m proto.Message) {
+			e := m.(*lifecyclev1.Erasure)
+			e.SubjectType, e.SubjectId, e.Platform, e.ReplacementId = lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON, "person:12", "", ""
+		}},
+		{"erasure outcome with aliases from analysis", "erasure_outcome.fb.json", "come from fbs and writer only", func(m proto.Message) {
+			m.(*lifecyclev1.ErasureOutcome).Service = "analysis"
+		}},
+		{"erasure outcome of the writer with aliases on another platform", "erasure_outcome.json", "for an account on fb only", func(m proto.Message) {
+			o := m.(*lifecyclev1.ErasureOutcome)
+			o.Service, o.SubjectAliases = "writer", []string{"tt:account:6900000000000000002"}
+		}},
+		{"erasure refused with aliases", "erasure_outcome.fb.json", "a refusal has no subject_aliases", func(m proto.Message) {
+			o := m.(*lifecyclev1.ErasureOutcome)
+			o.Result, o.Reason = lifecyclev1.ErasureResult_ERASURE_RESULT_REFUSED, lifecyclev1.ErasureRefusal_ERASURE_REFUSAL_INVALID
 		}},
 		{"a sound's maker who isn't an account", "post.tt.json", "want an account", func(m proto.Message) {
 			m.(*contentv1.Post).Audio.AuthorId = "tt:post:1"

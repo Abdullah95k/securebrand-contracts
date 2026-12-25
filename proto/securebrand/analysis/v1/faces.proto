@@ -180,6 +180,7 @@ message Person {
   string event_id = 1;
   // "person:<n>".
   string person_id = 2;
+  // "withdrawn" once the person's naming was undone (since v1.18.0).
   string name = 3;
   // The tracked entity the person is, if any.
   string entity_id = 4;

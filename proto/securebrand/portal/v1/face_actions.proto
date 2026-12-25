@@ -29,6 +29,8 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // only a further record starts a new one. The erasure names the person still
 // in use, and is sent only once merged_into of a merge just made was seen on
 // analysis.persons.v1. sb-analysis skips a record without a value.
+// Once a DEFINE was undone, its record may be replaced by one without a
+// value (since v1.18.0). The portal never undoes an UNDO.
 message FaceAction {
   string event_id = 1;
   // A UUID made by the client: the idempotency key (a replay changes

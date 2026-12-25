@@ -181,6 +181,8 @@ func (ActorRole) EnumDescriptor() ([]byte, []int) {
 // only a further record starts a new one. The erasure names the person still
 // in use, and is sent only once merged_into of a merge just made was seen on
 // analysis.persons.v1. sb-analysis skips a record without a value.
+// Once a DEFINE was undone, its record may be replaced by one without a
+// value (since v1.18.0). The portal never undoes an UNDO.
 type FaceAction struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

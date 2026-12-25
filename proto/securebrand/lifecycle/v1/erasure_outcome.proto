@@ -26,7 +26,7 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 // the same one replaces the first, and a service may then answer only the
 // later one. That answer holds for both.
 //
-// It never names the subject or the replacement.
+// It never names the subject or the replacement, but for subject_aliases.
 message ErasureOutcome {
   string event_id = 1;
   // Erasure.request_id.
@@ -41,6 +41,19 @@ message ErasureOutcome {
   ErasureRefusal reason = 7;
   // When the service finished, or refused.
   google.protobuf.Timestamp finished_at = 8;
+  // Since v1.18.0. Only from fbs and writer, only for an account on Facebook,
+  // never with REFUSED: IDs of the same person that the service found and the
+  // record did not name, in the form of Erasure.subject_aliases, at most
+  // 5,000.
+  //   - fbs: the same address name, or the same picture file and the same
+  //     display name, never the default picture.
+  //   - writer: the other authors of a comment or post that one of the IDs
+  //     wrote, followed until nothing new is found. It looks before it
+  //     rewrites, and under replacement_id too.
+  // The result then holds for the IDs that the record named. The sender sends
+  // the record again with these added, and the service's next answer replaces
+  // this one.
+  repeated string subject_aliases = 9;
 }
 
 enum ErasureResult {

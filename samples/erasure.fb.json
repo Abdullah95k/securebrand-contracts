@@ -1,0 +1,16 @@
+{
+  "event_id": "evt-cl-er-0002-2",
+  "request_id": "er-2026-0002",
+  "platform": "fb",
+  "subject_type": "SUBJECT_TYPE_ACCOUNT",
+  "subject_id": "fb:account:pfbid0DemoOne111111111111111111111111l",
+  "owner_order_ref": "D-098/er-2026-0002",
+  "requested_at": "2026-12-26T09:00:00Z",
+  "scope": "ERASURE_SCOPE_PERSONAL_DATA",
+  "replacement_id": "fb:account:erased:7c1e5a90b2d84f63a1c7e8f20b9d4a56",
+  "subject_aliases": [
+    "fb:account:pfbid0DemoTwo222222222222222222222222l",
+    "fb:account:100000000000007"
+  ],
+  "subject_handle_sha256": "0f9c9719c50756bd1a2f5ef50c6e20f8d56050a1e22a3746684448a6e5ccf8dd"
+}

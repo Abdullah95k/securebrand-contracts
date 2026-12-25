@@ -2,6 +2,17 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.18.0, 25 December 2026
+
+Additive. A deletion request finds a Facebook commenter under all their IDs. Facebook gives most commenters a new code ("pfbid...") almost every day, so one ID finds only a day of their comments (designed with the client session, 25 Dec; no request was sent before).
+
+- `Erasure.subject_aliases`: further IDs of the same person, all under the one `replacement_id`. The whole list in every record, at most 5,000.
+- `Erasure.subject_handle_sha256`: the hash of the person's Facebook address name, for later content too. A hash, because the name is often the real one and the record stays for good. `FacebookHandleSHA256` in `handle.go`, with the same rule for ClickHouse and PostgreSQL.
+- `ErasureOutcome.subject_aliases`: what fbs and the writer found and the record did not name. The sender sends the record again with these added.
+- A stored comment or post that stands under a replacement never gets an author back from a later reading, whatever ID that carries.
+- Comments only: a `FaceAction` DEFINE that was undone may leave the topic, the portal never undoes an UNDO, and `Person.name` is "withdrawn" once the naming was undone.
+- Conformance, samples and tests.
+
 ## v1.17.1, 25 December 2026
 
 Comments only, no change of data. How the name in a face action leaves Kafka, and a person's number (found by the client and analysis sessions, 25 Dec; no face action was sent before).
