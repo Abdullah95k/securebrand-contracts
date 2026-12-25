@@ -986,7 +986,45 @@ func checkTopicMatches(p *Problems, field string, ts []*analysisv1.TopicMatch) {
 	}
 }
 
-var personRE = regexp.MustCompile(`^person:[1-9][0-9]*$`)
+var (
+	personRE = regexp.MustCompile(`^person:[1-9][0-9]*$`)
+	sha256RE = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// maxSubjectAliases is the most further IDs one erasure record or answer
+// carries: under half of what Kafka takes in one message.
+const maxSubjectAliases = 5000
+
+// checkAliases checks the further IDs of an erased Facebook account; subject
+// is empty where the record doesn't name it.
+func checkAliases(p *Problems, r Registry, ids []string, platform, subject string, opt Options) {
+	if len(ids) == 0 {
+		return
+	}
+	if platform != "fb" {
+		p.addf("subject_aliases are for an account on fb only")
+		return
+	}
+	if len(ids) > maxSubjectAliases {
+		p.addf("%d subject_aliases: at most %d", len(ids), maxSubjectAliases)
+		return
+	}
+	seen := make(map[string]bool, len(ids))
+	for i, id := range ids {
+		field := fmt.Sprintf("subject_aliases[%d]", i)
+		switch {
+		case checkID(p, r, field, id, platform, opt) != "account":
+			p.addf("%s is not an account", field)
+		case strings.Contains(id, ":account:erased:"):
+			p.addf("%s is a replacement", field)
+		case id == subject:
+			p.addf("%s is subject_id itself", field)
+		case seen[id]:
+			p.addf("%s is there twice", field)
+		}
+		seen[id] = true
+	}
+}
 
 // Erasure checks a lifecycle.erasure.v1 record. Since v1.8.0 (D-098).
 func Erasure(m *lifecyclev1.Erasure, opt Options) error {
@@ -1023,12 +1061,19 @@ func Erasure(m *lifecyclev1.Erasure, opt Options) error {
 			!strings.HasPrefix(rep, m.GetPlatform()+":account:erased:") || len(rep) == len(m.GetPlatform()+":account:erased:") {
 			p.addf("replacement_id %q: want %s:account:erased:<random>", rep, m.GetPlatform())
 		}
+		checkAliases(&p, r, m.GetSubjectAliases(), m.GetPlatform(), m.GetSubjectId(), opt)
+		if h := m.GetSubjectHandleSha256(); h != "" && (m.GetPlatform() != "fb" || !sha256RE.MatchString(h)) {
+			p.addf("subject_handle_sha256: want 64 lower-case hex digits, for an account on fb only")
+		}
 	case lifecyclev1.SubjectType_SUBJECT_TYPE_PERSON:
 		if !personRE.MatchString(m.GetSubjectId()) {
 			p.addf("subject_id %q: want person:<n>", m.GetSubjectId())
 		}
 		if m.GetPlatform() != "" || m.GetReplacementId() != "" {
 			p.addf("a person has no platform and no replacement_id")
+		}
+		if len(m.GetSubjectAliases()) > 0 || m.GetSubjectHandleSha256() != "" {
+			p.addf("a person has no subject_aliases and no subject_handle_sha256")
 		}
 	default:
 		p.addf("subject_type unspecified")
@@ -1096,6 +1141,15 @@ func ErasureOutcome(m *lifecyclev1.ErasureOutcome, opt Options) error {
 		p.addf("a refusal needs a reason")
 	case !refused && m.GetReason() != lifecyclev1.ErasureRefusal_ERASURE_REFUSAL_UNSPECIFIED:
 		p.addf("reason is for a refusal only")
+	}
+	if len(m.GetSubjectAliases()) > 0 {
+		if s := m.GetService(); s != "fbs" && s != "writer" {
+			p.addf("subject_aliases come from fbs and writer only")
+		}
+		if refused {
+			p.addf("a refusal has no subject_aliases")
+		}
+		checkAliases(&p, r, m.GetSubjectAliases(), m.GetPlatform(), "", opt)
 	}
 	if m.GetFinishedAt() == nil {
 		p.addf("finished_at missing")

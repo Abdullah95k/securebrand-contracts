@@ -1,0 +1,12 @@
+{
+  "event_id": "er-2026-0002:fbs:2",
+  "request_id": "er-2026-0002",
+  "service": "fbs",
+  "platform": "fb",
+  "subject_type": "SUBJECT_TYPE_ACCOUNT",
+  "result": "ERASURE_RESULT_DONE",
+  "finished_at": "2026-12-26T09:20:00Z",
+  "subject_aliases": [
+    "fb:account:pfbid0DemoThree3333333333333333333333l"
+  ]
+}

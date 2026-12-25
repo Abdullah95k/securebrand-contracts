@@ -28,6 +28,14 @@ option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/secureb
 //     mentions by ID) is replaced by replacement_id, so counts still hold
 //     but the person can't be found from them. Content the subject publishes
 //     later is stored under replacement_id too.
+//
+// Since v1.18.0, Facebook: one commenter comes with a new ID ("pfbid...")
+// almost every day. What is said of subject_id holds for every ID in
+// subject_aliases too, all under the one replacement_id. Once a stored
+// comment or post stands under a replacement, a later reading of it never
+// puts an author back (ID, name, handle or picture), whatever ID the reading
+// carries. A record can come again under its request_id with a new event_id
+// and more aliases: every service applies it again and answers again.
 message Erasure {
   string event_id = 1;
   // The request's own reference. One record, one subject, one request_id:
@@ -51,6 +59,23 @@ message Erasure {
   // except each service's keyed hash of the subject, kept so later content
   // gets the same replacement. Empty for a person.
   string replacement_id = 9;
+  // Since v1.18.0. Only for an account on Facebook: further IDs of the same
+  // person, in the form and on the platform of subject_id; never subject_id
+  // itself, never a replacement ID, none twice, at most 5,000. Every record
+  // carries the whole list known so far, so the newest record alone is
+  // enough. Kept for good, like subject_id: a restored copy brings the old
+  // IDs back.
+  repeated string subject_aliases = 10;
+  // Since v1.18.0. Only for an account on Facebook, and only when the person
+  // has an address name (facebook.com/<name>): the SHA-256, in lower-case
+  // hex, of "fb|handle|" and the name in small letters without its dots,
+  // because Facebook takes Ahmad.Demo.7 and ahmaddemo7 for one name
+  // (FacebookHandleSHA256 in handle.go). For that name:
+  // 0f9c9719c50756bd1a2f5ef50c6e20f8d56050a1e22a3746684448a6e5ccf8dd.
+  // Compared with the authors of comments and of posts, never with an
+  // account that is collected as a page. Later content of that name goes
+  // under replacement_id too.
+  string subject_handle_sha256 = 11;
 }
 
 enum SubjectType {
