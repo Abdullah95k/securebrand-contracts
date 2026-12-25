@@ -1101,6 +1101,7 @@ type Person struct {
 	// The person_ref (a UUID) of the portal's DEFINE that created the person,
 	// so the portal finds the person it asked for. Empty for a person defined
 	// otherwise (our team's command line, or before v1.11.0). Since v1.11.0.
+	// The person's number is worked out from it (FaceAction.person_ref).
 	PersonRef string `protobuf:"bytes,12,opt,name=person_ref,json=personRef,proto3" json:"person_ref,omitempty"`
 	// Set, with withdrawn_at, when the person was merged into another
 	// (portal.face_actions.v1 MERGE_PERSONS): readers send links to the

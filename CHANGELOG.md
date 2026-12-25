@@ -2,6 +2,13 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.17.1, 25 December 2026
+
+Comments only, no change of data. How the name in a face action leaves Kafka, and a person's number (found by the client and analysis sessions, 25 Dec; no face action was sent before).
+
+- `portal.face_actions.v1` is compacted. The client sends a record without a value, twice, the second more than an hour after the first, for every DEFINE of an erased person and of everyone merged into them, and for every refused DEFINE.
+- `person:<n>` is worked out from `person_ref` (the first 53 bits of its SHA-256) instead of given by order, so reading the topic again gives the same people.
+
 ## v1.17.0, 22 December 2026
 
 Additive. How the portal learns a brand's entity ID, and what became of a keyword action (both asked for by the client session, designed with the analysis session, 22 Dec).
