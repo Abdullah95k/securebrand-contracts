@@ -36,8 +36,14 @@ const (
 	FaceActionType_FACE_ACTION_TYPE_MERGE_GROUPS FaceActionType = 3
 	// person_id into target_person_id (our team only).
 	FaceActionType_FACE_ACTION_TYPE_MERGE_PERSONS FaceActionType = 4
-	// One face from from_group_id or from_person_id to target_group_id or
-	// target_person_id; with neither target, into a new unknown group.
+	// One face, or since v1.19.0 up to 200 (face_ids, each once), all from the
+	// one from_group_id or from_person_id, to target_group_id or
+	// target_person_id; with neither target, all together into one new unknown
+	// group (FaceActionOutcome.group_id names it). All or none: when one of
+	// them isn't there any more, the action is refused as a conflict and none
+	// moves. One UNDO takes the whole move back. Send more than one face only
+	// once sb-analysis reads v1.19.0: before that it refuses the action as
+	// INVALID, and the refusal stays.
 	FaceActionType_FACE_ACTION_TYPE_MOVE FaceActionType = 5
 	// face_ids are not faces.
 	FaceActionType_FACE_ACTION_TYPE_NOT_A_FACE FaceActionType = 6

@@ -91,8 +91,14 @@ enum FaceActionType {
   FACE_ACTION_TYPE_MERGE_GROUPS = 3;
   // person_id into target_person_id (our team only).
   FACE_ACTION_TYPE_MERGE_PERSONS = 4;
-  // One face from from_group_id or from_person_id to target_group_id or
-  // target_person_id; with neither target, into a new unknown group.
+  // One face, or since v1.19.0 up to 200 (face_ids, each once), all from the
+  // one from_group_id or from_person_id, to target_group_id or
+  // target_person_id; with neither target, all together into one new unknown
+  // group (FaceActionOutcome.group_id names it). All or none: when one of
+  // them isn't there any more, the action is refused as a conflict and none
+  // moves. One UNDO takes the whole move back. Send more than one face only
+  // once sb-analysis reads v1.19.0: before that it refuses the action as
+  // INVALID, and the refusal stays.
   FACE_ACTION_TYPE_MOVE = 5;
   // face_ids are not faces.
   FACE_ACTION_TYPE_NOT_A_FACE = 6;

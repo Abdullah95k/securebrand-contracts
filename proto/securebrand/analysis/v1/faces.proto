@@ -98,6 +98,13 @@ message Face {
   // team hasn't confirmed it; empty when our team made or confirmed it.
   string link_entity_id = 15;
   LinkReview link_review = 16;
+  // 0 to 1: how alike this face is to the other faces of group_id, the mean
+  // of its similarity to each of them (below 0 counts as 0). A low value in
+  // a group of many: look at this face first, it may be somebody else. 0 when
+  // the face is alone in its group or this isn't known. Worked out each time
+  // the record is published, and not published again only because the group
+  // has grown, so it can be a little old. Since v1.19.0.
+  float group_score = 17;
 }
 
 message FaceSkips {
@@ -287,6 +294,12 @@ message FaceActionOutcome {
   // When sb-analysis first applied or refused the action.
   google.protobuf.Timestamp decided_at = 5;
   Provenance provenance = 6;
+  // "fg:<N>": the group the action made, for an applied MOVE without a
+  // target and an applied UNLINK of one face from a named group. Empty for
+  // every other action and for a refusal. The group can be merged later:
+  // follow merged_into on analysis.face_groups.v1. Since v1.19.0; an outcome
+  // decided before sb-analysis fills it stays without it.
+  string group_id = 7;
 }
 
 enum FaceActionResult {

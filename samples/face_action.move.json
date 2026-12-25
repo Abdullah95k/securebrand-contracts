@@ -1,0 +1,10 @@
+{
+  "event_id": "5d2f7b8c-1a3e-4c6d-8b9f-0e1a2b3c4d5e",
+  "action_id": "5d2f7b8c-1a3e-4c6d-8b9f-0e1a2b3c4d5e",
+  "action": "FACE_ACTION_TYPE_MOVE",
+  "occurred_at": "2026-12-26T09:30:00Z",
+  "actor_user_id": "usr_8f3a2c", "actor_role": "ACTOR_ROLE_STAFF_TEAM",
+  "actor_entity_id": "securebrand", "surface": "staff_console",
+  "client_build": "0123456789abcdef0123456789abcdef01234567",
+  "face_ids": ["face:102", "face:117", "face:130"], "from_group_id": "fg:15"
+}
