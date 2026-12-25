@@ -189,8 +189,11 @@ type FaceAction struct {
 	EventId string `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	// A UUID made by the client: the idempotency key (a replay changes
 	// nothing).
-	ActionId   string                 `protobuf:"bytes,2,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	Action     FaceActionType         `protobuf:"varint,3,opt,name=action,proto3,enum=securebrand.portal.v1.FaceActionType" json:"action,omitempty"`
+	ActionId string         `protobuf:"bytes,2,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	Action   FaceActionType `protobuf:"varint,3,opt,name=action,proto3,enum=securebrand.portal.v1.FaceActionType" json:"action,omitempty"`
+	// The portal server's time, not the browser's: sb-analysis refuses, as not
+	// found, an action on a face, group or suggestion made more than five
+	// minutes after it (since v1.17.1; after a restore, numbers given again).
 	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
 	// The client's opaque user ID; never a name or an e-mail address.
 	ActorUserId string    `protobuf:"bytes,5,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`

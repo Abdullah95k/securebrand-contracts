@@ -64,7 +64,7 @@ message MediaFaces {
   string detector = 13;
   string embedder = 14;
   Provenance provenance = 15;
-  // Grows by one with each change; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 16;
 }
 
@@ -157,7 +157,7 @@ message FaceGroup {
   google.protobuf.Timestamp first_seen_at = 10;
   google.protobuf.Timestamp last_seen_at = 11;
   Provenance provenance = 12;
-  // Grows by one with each change; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 13;
   // For person_id, as on Face.
   string link_entity_id = 14;
@@ -188,7 +188,7 @@ message Person {
   uint32 groups = 6;
   google.protobuf.Timestamp created_at = 7;
   Provenance provenance = 8;
-  // Grows by one with each change; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 9;
   // Set when the person was withdrawn (an undone definition): readers hide
   // the person.
@@ -236,7 +236,7 @@ message FaceProposal {
   // The portal.face_actions.v1 action that decided it, if any.
   string decided_by_action_id = 14;
   Provenance provenance = 15;
-  // Grows by one with each change; keep the highest.
+  // Grows with each change, not always by one; keep the highest.
   uint32 version = 16;
 }
 

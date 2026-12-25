@@ -492,7 +492,7 @@ type MediaFaces struct {
 	Detector   string      `protobuf:"bytes,13,opt,name=detector,proto3" json:"detector,omitempty"`
 	Embedder   string      `protobuf:"bytes,14,opt,name=embedder,proto3" json:"embedder,omitempty"`
 	Provenance *Provenance `protobuf:"bytes,15,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one with each change; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version uint32 `protobuf:"varint,16,opt,name=version,proto3" json:"version,omitempty"`
 }
 
@@ -928,7 +928,7 @@ type FaceGroup struct {
 	FirstSeenAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=first_seen_at,json=firstSeenAt,proto3" json:"first_seen_at,omitempty"`
 	LastSeenAt  *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"last_seen_at,omitempty"`
 	Provenance  *Provenance            `protobuf:"bytes,12,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one with each change; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version uint32 `protobuf:"varint,13,opt,name=version,proto3" json:"version,omitempty"`
 	// For person_id, as on Face.
 	LinkEntityId string     `protobuf:"bytes,14,opt,name=link_entity_id,json=linkEntityId,proto3" json:"link_entity_id,omitempty"`
@@ -1089,7 +1089,7 @@ type Person struct {
 	Groups         uint32                 `protobuf:"varint,6,opt,name=groups,proto3" json:"groups,omitempty"`
 	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Provenance     *Provenance            `protobuf:"bytes,8,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one with each change; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version uint32 `protobuf:"varint,9,opt,name=version,proto3" json:"version,omitempty"`
 	// Set when the person was withdrawn (an undone definition): readers hide
 	// the person.
@@ -1262,7 +1262,7 @@ type FaceProposal struct {
 	// The portal.face_actions.v1 action that decided it, if any.
 	DecidedByActionId string      `protobuf:"bytes,14,opt,name=decided_by_action_id,json=decidedByActionId,proto3" json:"decided_by_action_id,omitempty"`
 	Provenance        *Provenance `protobuf:"bytes,15,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one with each change; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version uint32 `protobuf:"varint,16,opt,name=version,proto3" json:"version,omitempty"`
 }
 

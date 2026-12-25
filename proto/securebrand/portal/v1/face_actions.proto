@@ -35,6 +35,9 @@ message FaceAction {
   // nothing).
   string action_id = 2;
   FaceActionType action = 3;
+  // The portal server's time, not the browser's: sb-analysis refuses, as not
+  // found, an action on a face, group or suggestion made more than five
+  // minutes after it (since v1.17.1; after a restore, numbers given again).
   google.protobuf.Timestamp occurred_at = 4;
   // The client's opaque user ID; never a name or an e-mail address.
   string actor_user_id = 5;
