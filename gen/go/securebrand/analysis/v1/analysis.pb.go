@@ -2200,8 +2200,8 @@ type KeywordVariants struct {
 	// new run.
 	InputHash  string      `protobuf:"bytes,7,opt,name=input_hash,json=inputHash,proto3" json:"input_hash,omitempty"`
 	Provenance *Provenance `protobuf:"bytes,8,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one each time this keyword's variants are made again; keep the
-	// highest. Since v1.4.0.
+	// Grows each time this keyword's variants are made again, not always by one;
+	// keep the highest. Since v1.4.0.
 	Version     uint32                 `protobuf:"varint,9,opt,name=version,proto3" json:"version,omitempty"`
 	GeneratedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=generated_at,json=generatedAt,proto3" json:"generated_at,omitempty"`
 }
@@ -2604,7 +2604,7 @@ type DiscoveredKeyword struct {
 	ExpiresAt  *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	Evidence   *DiscoveryEvidence     `protobuf:"bytes,15,opt,name=evidence,proto3" json:"evidence,omitempty"`
 	Provenance *Provenance            `protobuf:"bytes,16,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one each time the record changes; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version   uint32                 `protobuf:"varint,17,opt,name=version,proto3" json:"version,omitempty"`
 	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
 }
@@ -2868,7 +2868,7 @@ type KeywordOverride struct {
 	LiftedAt         *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=lifted_at,json=liftedAt,proto3" json:"lifted_at,omitempty"`
 	LiftedByActionId string                 `protobuf:"bytes,12,opt,name=lifted_by_action_id,json=liftedByActionId,proto3" json:"lifted_by_action_id,omitempty"`
 	Provenance       *Provenance            `protobuf:"bytes,13,opt,name=provenance,proto3" json:"provenance,omitempty"`
-	// Grows by one with each change; keep the highest.
+	// Grows with each change, not always by one; keep the highest.
 	Version uint32 `protobuf:"varint,14,opt,name=version,proto3" json:"version,omitempty"`
 }
 

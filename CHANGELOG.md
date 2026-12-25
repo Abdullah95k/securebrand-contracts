@@ -9,7 +9,7 @@ Comments only, no change of data. How the name in a face action leaves Kafka, an
 - `portal.face_actions.v1` is compacted. The client sends a record without a value, twice, the second more than an hour after the first, for every DEFINE of an erased person and of everyone merged into them, and for every refused DEFINE.
 - `person:<n>` is worked out from `person_ref` (the first 53 bits of its SHA-256) instead of given by order, so reading the topic again gives the same people.
 - `FaceAction.occurred_at` is the portal server's time. sb-analysis refuses an action on something made more than five minutes after it.
-- `version` in the four face messages grows with each change, not always by one, so that a record made after a restore is always newer than one from before it.
+- `version` in the four face messages, `KeywordVariants`, `DiscoveredKeyword` and `KeywordOverride` grows with each change, not always by one, so that a record made after a restore is always newer than one from before it.
 
 ## v1.17.0, 22 December 2026
 
