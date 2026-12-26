@@ -176,9 +176,13 @@ message ItemAnalysis {
   // a name of portal.tracked_names.v1; it can then have no linked entity),
   // "top" (a comment among its post's most reacted), "sample" (the
   // deterministic 1-in-N share of the rest) or "hot" (a comment on a hot-tier
-  // account's post). The reason when it was read: a comment that climbs into
-  // the top later keeps "sample". Empty for items read before v1.6.0. Since
-  // v1.6.0.
+  // account's post). The reason when it was read, with one change since
+  // v1.19.1: a comment of the sample that climbs into its post's top later is
+  // sent once more with "top" and a higher analysis_version. Nothing is read
+  // again. Empty for items read before v1.6.0. An empty reason doesn't say
+  // that a comment was drawn, as some were read without a draw; content_id
+  // alone decides the draw, so a consumer can tell (InCommentSample in
+  // sample.go). Since v1.6.0.
   string read_reason = 39;
 }
 
