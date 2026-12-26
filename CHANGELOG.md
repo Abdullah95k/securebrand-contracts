@@ -2,6 +2,13 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.19.1, 26 December 2026
+
+No field is new. How a share of all comments is worked out from those that were read (asked for by the client session, answered by the analysis session, 26 Dec).
+
+- `ItemAnalysis.read_reason`: a comment of the sample that climbs into its post's top later is sent once more with "top" and a higher `analysis_version`. Before, it kept "sample" and was then counted for ten although it is one of the most liked. Holds from the version of sb-analysis that names v1.19.1.
+- An empty `read_reason` (before v1.6.0) doesn't say that a comment was drawn: until 11 November 2026 comments were read without a draw. `InCommentSample` in `sample.go` tells from the `content_id` alone: the first 53 bits of SHA-256 of "sb-analysis sample:" and the ID, as a fraction, below the share (0.10).
+
 ## v1.19.0, 26 December 2026
 
 Additive. Wrong faces in a number are found and moved together (asked for by the owner, designed with the client and analysis sessions, 26 Dec).
