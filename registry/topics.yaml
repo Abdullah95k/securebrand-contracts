@@ -37,6 +37,8 @@ topics:
   - {topic: analysis.keyword_overrides.v1, type: securebrand.analysis.v1.KeywordOverride, key: override id, cleanup: compact}
   - {topic: analysis.account_location.v1, type: securebrand.analysis.v1.AccountLocation, key: account id, cleanup: compact}
   - {topic: analysis.audience_mix.v1,    type: securebrand.analysis.v1.AudienceMix,     key: account id, cleanup: compact}
+  # Not compacted and kept 3 days: a lost vector is made again from the text.
+  - {topic: analysis.text_vectors.v1,    type: securebrand.analysis.v1.TextVector,      key: "text hash (hex) + piece + dims + model"}
   - {topic: portal.keyword_actions.v1,   type: securebrand.portal.v1.KeywordAction,     key: action id}
   - {topic: portal.face_actions.v1,      type: securebrand.portal.v1.FaceAction,        key: action id}
   - {topic: portal.client_sources.v1,    type: securebrand.portal.v1.ClientSources,     key: client id, cleanup: compact}

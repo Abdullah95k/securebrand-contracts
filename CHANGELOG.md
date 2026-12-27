@@ -2,6 +2,14 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.20.0, 27 December 2026
+
+Additive. A vector for every text, so that posts, comments and what the AI wrote about images and videos are found by their meaning (asked for by the owner, designed with the analysis session, 27 Dec).
+
+- New topic `analysis.text_vectors.v1` (`TextVector`, key: the text's hash, piece, dims and model). The vector belongs to the text and names no item, account or text. Not compacted, kept 3 days: a lost vector is made again from the text in ClickHouse.
+- `TextVectorKey` in `vector.go` makes the record's key.
+- Conformance, sample and tests.
+
 ## v1.19.1, 26 December 2026
 
 No field is new. How a share of all comments is worked out from those that were read (asked for by the client session, answered by the analysis session, 26 Dec).

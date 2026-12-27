@@ -1,0 +1,9 @@
+{
+  "text_hash": "AAECAwQFBgcICQoLDA0ODw==",
+  "piece": 2, "pieces": 3,
+  "char_start": 1400, "char_end": 2850,
+  "model": "example-embedding-1",
+  "dims": 8,
+  "vector": "CzBVep/E6Q4=",
+  "made_at": "2026-12-27T20:15:00Z"
+}

@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package securebrand.analysis.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/abdullah95k/securebrand-contracts/gen/go/securebrand/analysis/v1;analysisv1";
+
+// TextVector is the meaning of one text as a list of numbers, so that texts
+// about the same thing are found whatever their words (topic
+// analysis.text_vectors.v1, not compacted, kept 3 days). It belongs to the
+// text, not to an item: the same words in a post and in a hundred comments
+// have one vector for each length. It names no item, account, platform or
+// text. Whoever holds the text finds its vector by the hash.
+//
+// Key: the hash in lower-case hex, piece, dims and model, with colons
+// between them. A vector sent again for the same key replaces the one
+// before (the latest made_at wins). Since v1.20.0.
+message TextVector {
+  // sipHash128 of the text as ClickHouse computes it, 16 bytes. sb-analysis
+  // reads it there and sends it back unchanged; nobody else computes it.
+  bytes text_hash = 1;
+  // A long text is cut into pieces, each with its own vector: 1 to pieces.
+  uint32 piece = 2;
+  uint32 pieces = 3;
+  // Where the piece stands in the text, in Unicode code points: the first
+  // character's place, counted from 0, and the place after the last one.
+  // Both 0 for a whole text.
+  uint32 char_start = 4;
+  uint32 char_end = 5;
+  // The model that made it, as "qwen3-embedding-8b". Vectors of different
+  // models can't be compared.
+  string model = 6;
+  // How many values the vector has.
+  uint32 dims = 7;
+  // The values, one signed byte each, scaled by the vector's own largest.
+  // Only the direction means something: compare with the cosine. The first
+  // values of a longer vector of the same model compare with a shorter one.
+  bytes vector = 8;
+  google.protobuf.Timestamp made_at = 9;
+}

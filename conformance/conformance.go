@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -2146,5 +2147,37 @@ func ClientSourcesApplied(m *analysisv1.ClientSourcesApplied, opt Options) error
 		p.addf("decided_at missing")
 	}
 	checkProvenance(&p, m.GetProvenance())
+	return p.Err()
+}
+
+var modelRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// TextVector checks an analysis.text_vectors.v1 event. Since v1.20.0.
+func TextVector(m *analysisv1.TextVector, _ Options) error {
+	var p Problems
+	if n := len(m.GetTextHash()); n != 16 {
+		p.addf("text_hash has %d bytes, want 16", n)
+	}
+	if m.GetPiece() < 1 || m.GetPiece() > m.GetPieces() {
+		p.addf("piece %d of %d: want 1 to pieces", m.GetPiece(), m.GetPieces())
+	}
+	switch start, end := m.GetCharStart(), m.GetCharEnd(); {
+	case m.GetPieces() == 1 && (start != 0 || end != 0):
+		p.addf("char_start and char_end are 0 for a whole text")
+	case m.GetPieces() > 1 && end <= start:
+		p.addf("char_end %d isn't after char_start %d", end, start)
+	}
+	if !modelRE.MatchString(m.GetModel()) {
+		p.addf("model %q: want a short lower-case name", m.GetModel())
+	}
+	if n := len(m.GetVector()); n == 0 || n != int(m.GetDims()) {
+		p.addf("vector has %d values, dims says %d", n, m.GetDims())
+	}
+	if !slices.ContainsFunc(m.GetVector(), func(b byte) bool { return b != 0 }) {
+		p.addf("vector has no direction: every value is 0")
+	}
+	if m.GetMadeAt() == nil {
+		p.addf("made_at missing")
+	}
 	return p.Err()
 }
