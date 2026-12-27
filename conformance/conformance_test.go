@@ -71,6 +71,7 @@ var check = map[string]struct {
 	"keyword_action_outcome": {func() proto.Message { return &analysisv1.KeywordActionOutcome{} }, func(m proto.Message, o Options) error {
 		return KeywordActionOutcome(m.(*analysisv1.KeywordActionOutcome), o)
 	}},
+	"text_vector":         {func() proto.Message { return &analysisv1.TextVector{} }, func(m proto.Message, o Options) error { return TextVector(m.(*analysisv1.TextVector), o) }},
 	"face_action_outcome": {func() proto.Message { return &analysisv1.FaceActionOutcome{} }, func(m proto.Message, o Options) error { return FaceActionOutcome(m.(*analysisv1.FaceActionOutcome), o) }},
 }
 
@@ -477,6 +478,31 @@ func TestRulesCatchMistakes(t *testing.T) {
 		}},
 		{"a licensed track with a maker", "post.tt.json", "original sound only", func(m proto.Message) {
 			m.(*contentv1.Post).Audio.Original = proto.Bool(false)
+		}},
+		{"vector without a whole hash", "text_vector.json", "want 16", func(m proto.Message) {
+			m.(*analysisv1.TextVector).TextHash = []byte("short")
+		}},
+		{"vector of a piece past the last", "text_vector.json", "want 1 to pieces", func(m proto.Message) {
+			m.(*analysisv1.TextVector).Piece = 4
+		}},
+		{"vector of a whole text with a place", "text_vector.json", "0 for a whole text", func(m proto.Message) {
+			x := m.(*analysisv1.TextVector)
+			x.Piece, x.Pieces = 1, 1
+		}},
+		{"vector of a piece without a place", "text_vector.json", "isn't after char_start", func(m proto.Message) {
+			m.(*analysisv1.TextVector).CharEnd = 1400
+		}},
+		{"vector of a model with a slash", "text_vector.json", "short lower-case name", func(m proto.Message) {
+			m.(*analysisv1.TextVector).Model = "Example/Embedding-1"
+		}},
+		{"vector with values missing", "text_vector.json", "dims says 1024", func(m proto.Message) {
+			m.(*analysisv1.TextVector).Dims = 1024
+		}},
+		{"vector without a direction", "text_vector.json", "no direction", func(m proto.Message) {
+			m.(*analysisv1.TextVector).Vector = make([]byte, 8)
+		}},
+		{"vector without its time", "text_vector.json", "made_at missing", func(m proto.Message) {
+			m.(*analysisv1.TextVector).MadeAt = nil
 		}},
 		{"face box outside the image", "media_faces.tt.json", "within the image", func(m proto.Message) {
 			m.(*analysisv1.MediaFaces).Faces[0].Left = 0.9
