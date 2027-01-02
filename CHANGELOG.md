@@ -2,6 +2,14 @@
 
 All notable changes to the contract. Fields are only ever added; a breaking change is a new major version.
 
+## v1.21.0, 3 January 2027
+
+Additive. Names that stand in a text are found by rules too, because a model that reads the text leaves some out (asked for by the analysis session, its use confirmed by the client session, 2 Jan).
+
+- `ItemAnalysis.named_entities` (field 40, `NamedEntity`: entity_id, name, type): names of more than one word of public people, organizations, media outlets and brands that stand clearly in the item's own text. A name can be in `entities` as well: count an entity once per item. Without sentiment.
+- Filled from the day that sb-analysis names; earlier items aren't filled in later.
+- Conformance, sample and tests.
+
 ## v1.20.0, 27 December 2026
 
 Additive. A vector for every text, so that posts, comments and what the AI wrote about images and videos are found by their meaning (asked for by the owner, designed with the analysis session, 27 Dec).

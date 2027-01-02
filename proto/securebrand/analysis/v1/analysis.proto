@@ -75,6 +75,18 @@ message EntityMention {
   float match_score = 8;
 }
 
+// NamedEntity is a name of the registry that stands in a text, found by rules
+// and not by a model. It says only that the name is there: no sentiment, no
+// aspect. Since v1.21.0.
+message NamedEntity {
+  // The platform's entity ID, never empty.
+  string entity_id = 1;
+  // The registry's name, which can differ from the spelling in the text.
+  string name = 2;
+  // person_public, organization, media_outlet or brand.
+  string type = 3;
+}
+
 // TopicMatch is how close a record is to one tracked topic, and how that was
 // found. Since v1.4.0.
 message TopicMatch {
@@ -184,6 +196,15 @@ message ItemAnalysis {
   // alone decides the draw, so a consumer can tell (InCommentSample in
   // sample.go). Since v1.6.0.
   string read_reason = 39;
+  // Names that stand clearly in the item's own text, whether or not the model
+  // named them in entities; a name can be in both, so a consumer counts an
+  // entity_id once per item. Only names of more than one word of public
+  // people, organizations, media outlets and brands in the registry, without
+  // the account's own and without a name inside a longer one that was found.
+  // Sorted by entity_id, each once. Never a private person. An empty list
+  // means "none" only from the version of sb-analysis that fills it; earlier
+  // items aren't filled in later. Since v1.21.0.
+  repeated NamedEntity named_entities = 40;
 }
 
 message Logo {
