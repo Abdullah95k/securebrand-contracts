@@ -302,6 +302,19 @@ func TestRulesCatchMistakes(t *testing.T) {
 		{"mention score without its method", "item_analysis.fb.json", "without matched_by", func(m proto.Message) {
 			m.(*analysisv1.ItemAnalysis).Entities[0].MatchedBy = ""
 		}},
+		{"a name in the text without its entity", "item_analysis.fb.json", "entity_id empty", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).NamedEntities[0].EntityId = ""
+		}},
+		{"a name in the text without the name", "item_analysis.fb.json", "name empty", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).NamedEntities[1].Name = ""
+		}},
+		{"a place among the names in the text", "item_analysis.fb.json", "named_entities[0].type", func(m proto.Message) {
+			m.(*analysisv1.ItemAnalysis).NamedEntities[0].Type = "place"
+		}},
+		{"the same name twice", "item_analysis.fb.json", "each once", func(m proto.Message) {
+			x := m.(*analysisv1.ItemAnalysis)
+			x.NamedEntities[1].EntityId = x.NamedEntities[0].EntityId
+		}},
 		{"unknown read reason", "item_analysis.fb.json", "read_reason", func(m proto.Message) {
 			m.(*analysisv1.ItemAnalysis).ReadReason = "random"
 		}},

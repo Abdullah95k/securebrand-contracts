@@ -535,6 +535,7 @@ func ItemAnalysis(m *analysisv1.ItemAnalysis, opt Options) error {
 		p.addf("content_version must be the analysed item's envelope.version")
 	}
 	checkMentions(&p, m.GetEntities())
+	checkNamed(&p, m.GetNamedEntities())
 	checkTopicMatches(&p, "topic_matches", m.GetTopicMatches())
 	if r := m.GetReadReason(); !readReasons[r] {
 		p.addf("read_reason %q, want post, brand, top, sample or hot", r)
@@ -969,6 +970,26 @@ func checkMentions(p *Problems, es []*analysisv1.EntityMention) {
 			p.addf("entities[%d].match_score %v outside 0 to 1", i, s)
 		} else if s > 0 && e.GetMatchedBy() == "" {
 			p.addf("entities[%d] has match_score without matched_by", i)
+		}
+	}
+}
+
+// namedTypes are the kinds of names that ItemAnalysis.named_entities carries.
+var namedTypes = map[string]bool{"person_public": true, "organization": true, "media_outlet": true, "brand": true}
+
+func checkNamed(p *Problems, ns []*analysisv1.NamedEntity) {
+	for i, n := range ns {
+		if n.GetEntityId() == "" {
+			p.addf("named_entities[%d].entity_id empty", i)
+		}
+		if n.GetName() == "" {
+			p.addf("named_entities[%d].name empty", i)
+		}
+		if !namedTypes[n.GetType()] {
+			p.addf("named_entities[%d].type %q: want person_public, organization, media_outlet or brand", i, n.GetType())
+		}
+		if i > 0 && n.GetEntityId() <= ns[i-1].GetEntityId() {
+			p.addf("named_entities[%d]: want sorted by entity_id, each once", i)
 		}
 	}
 }
